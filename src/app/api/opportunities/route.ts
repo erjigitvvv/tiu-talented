@@ -12,7 +12,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const { title, type, description, requirements, deadline, quota, award } = await request.json();
+    const {
+      title,
+      type,
+      description,
+      requirements,
+      deadline,
+      quota,
+      award,
+      imageUrl,
+      organizer,
+      format,
+      participationType,
+      directions,
+      regulationUrl,
+      regulationName,
+    } = await request.json();
 
     if (!title || !type || !description || !deadline) {
       return NextResponse.json(
@@ -21,15 +36,25 @@ export async function POST(request: Request) {
       );
     }
 
+    const clean = (val: unknown) =>
+      typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
+
     const opportunity = await prisma.opportunity.create({
       data: {
         title: title.trim(),
         type,
         description: description.trim(),
-        requirements: requirements ? requirements.trim() : null,
+        requirements: clean(requirements),
         deadline: new Date(deadline),
         quota: parseInt(quota, 10) || 1,
-        award: award ? award.trim() : null,
+        award: clean(award),
+        imageUrl: clean(imageUrl),
+        organizer: clean(organizer),
+        format: clean(format),
+        participationType: clean(participationType),
+        directions: clean(directions),
+        regulationUrl: clean(regulationUrl),
+        regulationName: clean(regulationName),
         status: "OPEN",
       },
     });

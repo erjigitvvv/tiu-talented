@@ -12,6 +12,7 @@ model User {
   email        String?       @unique
   phone        String?       @unique
   studentId    String?       @unique
+  telegramId   String?       @unique
   passwordHash String
   role         String        @default("STUDENT") // "STUDENT" | "DEPT_ADMIN" | "SUPER_ADMIN"
   createdAt    DateTime      @default(now())
@@ -25,6 +26,8 @@ model User {
   ledTeams     Team[]        @relation("TeamLeader")
   teamMembers  TeamMember[]
   portfolioOpportunities StudentPortfolioOpportunity[]
+  teamAnnouncements      TeamAnnouncement[]
+  notifications          Notification[]
 }
 
 model Profile {
@@ -43,6 +46,10 @@ model Profile {
   phone       String?
   bio         String?
   avatarUrl   String?
+  bannerUrl   String?
+  headline    String?
+  interests   String?
+  experience  String?
   skills      String?  // Masalan: "Python, React, Data Science, Public Speaking"
   telegram    String?  // Masalan: "@jasur_tiu"
   instagram   String?  // Masalan: "@jasur_dev"
@@ -59,6 +66,7 @@ model Achievement {
   category      String              // "IT & Startap", "Ilmiy maqola & Tadqiqot", "Olimpiada & Tanlov", "Sport & Madaniyat", "Ijtimoiy & Yetakchilik"
   description   String
   proofUrl      String              // Sertifikat, drive link yoki diplom hujjati
+  imageUrl      String?             // Sertifikat yoki yutuq rasmi (URL yoki data URL)
   dateAchieved  DateTime            @default(now())
   status        String              @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
   points        Int                 @default(0)
@@ -92,9 +100,15 @@ model Opportunity {
   quota        Int           @default(1)
   status       String        @default("OPEN") // "OPEN" | "CLOSED"
   award        String?       // "10,000,000 UZS", "Xalqaro Stajirovka", "100% Kontrakt qoplash"
-  imageUrl     String?
-  contactInfo  String?
-  likesCount   Int           @default(0)
+  imageUrl          String?
+  contactInfo       String?
+  organizer         String?
+  format            String?       // "ONLINE" | "OFFLINE" | "HYBRID"
+  participationType String?       // "INDIVIDUAL" | "TEAM" | "BOTH"
+  directions        String?       // Vergul bilan ajratilgan yo'nalishlar
+  regulationUrl     String?       // Nizom fayl havolasi yoki data URL
+  regulationName    String?       // Nizom fayl nomi
+  likesCount        Int           @default(0)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -172,6 +186,7 @@ model Team {
   members      TeamMember[]
   achievements TeamAchievement[]
   feedbacks    TeamFeedback[]
+  announcements TeamAnnouncement[]
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 }
@@ -238,5 +253,56 @@ model StudentPortfolioOpportunity {
   type      String   // "GRANT", "HACKATHON", "COMPETITION"
   result    String?  // "G'olib (1-o'rin)", "Finalchi", "Grant sohibi", "Faol ishtirokchi"
   year      String?  // "2026"
+  createdAt DateTime @default(now())
+}
+
+model TelegramBotSession {
+  id         String   @id @default(uuid())
+  telegramId String   @unique
+  username   String?
+  firstName  String?
+  language   String   @default("uz") // "uz" | "ru"
+  state      String   @default("IDLE") // "IDLE" | "AWAITING_HELP"
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+}
+
+model SupportMessage {
+  id         String   @id @default(uuid())
+  telegramId String
+  username   String?
+  fullName   String?
+  language   String   @default("uz")
+  message    String
+  status     String   @default("NEW") // "NEW" | "RESOLVED"
+  createdAt  DateTime @default(now())
+}
+
+model TeamAnnouncement {
+  id           String   @id @default(uuid())
+  teamId       String
+  team         Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title        String
+  content      String
+  requirements String?
+  offers       String?
+  bannerUrl    String?
+  linkUrl      String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // "TEAM_JOIN_REQUEST" | "TEAM_JOIN_APPROVED" | "TEAM_JOIN_REJECTED" | "SYSTEM"
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 }

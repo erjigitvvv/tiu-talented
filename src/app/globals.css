@@ -154,3 +154,344 @@ body {
   color: #b91c1c;
   border: 1px solid #fecaca;
 }
+
+/* =========================================================
+   Telegram Mini App — Soft Modern UI + Light Minimalism
+   Royal Blue Gradient Accent, Dark Chips & Frosted Glass Chips
+   ========================================================= */
+[data-tma="true"] body {
+  background-color: #f7f9fc;
+  background-image:
+    radial-gradient(at 10% 4%, rgba(37, 99, 235, 0.08) 0px, transparent 46%),
+    radial-gradient(at 92% 14%, rgba(59, 130, 246, 0.06) 0px, transparent 44%),
+    linear-gradient(180deg, #fafcff 0%, #f3f6fb 100%);
+  background-attachment: fixed;
+}
+
+.tma-glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 12px 32px -12px rgba(15, 23, 42, 0.08),
+    0 2px 8px -2px rgba(37, 99, 235, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.tma-chip-dark {
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.22);
+}
+
+.tma-chip-glass {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24);
+}
+
+.tma-neu-input {
+  background: rgba(244, 247, 254, 0.82);
+  border: 1px solid rgba(219, 234, 254, 0.85);
+  box-shadow:
+    inset 3px 3px 7px rgba(37, 99, 235, 0.08),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.95);
+  transition: all 0.2s ease;
+}
+
+.tma-neu-input:focus {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(37, 99, 235, 0.55);
+  box-shadow:
+    0 0 0 3px rgba(37, 99, 235, 0.12),
+    inset 1px 1px 3px rgba(37, 99, 235, 0.05);
+}
+
+.tma-royal-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 10px 24px -4px rgba(37, 99, 235, 0.42),
+    -3px -3px 10px rgba(255, 255, 255, 0.7),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.35);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tma-royal-btn:hover {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  box-shadow:
+    0 14px 28px -4px rgba(37, 99, 235, 0.48),
+    -4px -4px 12px rgba(255, 255, 255, 0.85),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.tma-royal-btn:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow:
+    0 4px 12px rgba(37, 99, 235, 0.35),
+    inset 2px 2px 6px rgba(15, 23, 42, 0.22);
+}
+
+.tma-neu-chip {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    4px 5px 14px rgba(37, 99, 235, 0.08),
+    -4px -4px 12px rgba(255, 255, 255, 0.95),
+    inset 0 1px 1px rgba(255, 255, 255, 1);
+  transition: all 0.2s ease;
+}
+
+.tma-neu-chip:hover {
+  box-shadow:
+    6px 8px 18px rgba(37, 99, 235, 0.13),
+    -4px -4px 14px rgba(255, 255, 255, 1);
+  transform: translateY(-1px);
+}
+
+.tma-neu-chip:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.tma-bottom-dock {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 12px 32px -4px rgba(37, 99, 235, 0.14),
+    0 -4px 18px rgba(255, 255, 255, 0.75),
+    inset 0 1.5px 1px rgba(255, 255, 255, 1);
+}
+
+/* Harmonize existing portal cards & buttons inside Mini App mode */
+[data-tma="true"] .glass-panel {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    8px 12px 28px rgba(37, 99, 235, 0.08),
+    -6px -6px 20px rgba(255, 255, 255, 0.95),
+    inset 0 1px 1px rgba(255, 255, 255, 1);
+}
+
+[data-tma="true"] .glass-neu-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    6px 8px 20px rgba(37, 99, 235, 0.075),
+    -6px -6px 18px rgba(255, 255, 255, 0.95),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+
+[data-tma="true"] .neu-btn-primary {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow:
+    0 8px 20px -4px rgba(37, 99, 235, 0.38),
+    -2px -2px 8px rgba(255, 255, 255, 0.75);
+}
+
+[data-tma="true"] .tma-hide-in-miniapp {
+  display: none;
+}
+
+@keyframes tma-wave {
+  0% { transform: rotate(0deg); }
+  10% { transform: rotate(18deg); }
+  20% { transform: rotate(-10deg); }
+  30% { transform: rotate(18deg); }
+  40% { transform: rotate(-6deg); }
+  50% { transform: rotate(12deg); }
+  60% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.animate-tma-wave {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: tma-wave 2.2s ease-in-out infinite;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tma-fab-dock {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 22px 48px -8px rgba(15, 23, 42, 0.16),
+    0 8px 20px -4px rgba(37, 99, 235, 0.16),
+    inset 0 1.5px 1px rgba(255, 255, 255, 1);
+}
+
+@keyframes tma-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-tma-slide-right {
+  animation: tma-slide-in-right 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes tma-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-tma-fade-up {
+  animation: tma-fade-up 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes tma-notif-open {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-tma-notif-open {
+  animation: tma-notif-open 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes tma-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-tma-backdrop {
+  animation: tma-backdrop-fade 0.24s ease-out both;
+}
+
+/* Global Soft Tactile Micro-Interactions & Page Motion inside TMA */
+@keyframes tma-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-tma-page-enter {
+  animation: tma-page-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes tma-fab-pop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.7);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-tma-fab-pop {
+  animation: tma-fab-pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes tma-tap-ripple-anim {
+  0% {
+    opacity: 0.38;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4);
+  }
+}
+
+.tma-tap-ripple {
+  position: fixed;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(37, 99, 235, 0.36) 0%,
+    rgba(59, 130, 246, 0.14) 55%,
+    transparent 75%
+  );
+  animation: tma-tap-ripple-anim 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-tma="true"] button:not(:disabled),
+[data-tma="true"] a,
+[data-tma="true"] [role="button"] {
+  transition-property: transform, opacity, box-shadow, background-color, border-color, color;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-tma="true"] button:not(:disabled):active,
+[data-tma="true"] a:active {
+  transform: scale(0.965);
+}
+
+[data-tma="true"] .tma-chip-dark,
+[data-tma="true"] .tma-chip-glass {
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, background-color 0.2s ease;
+}
+
+[data-tma="true"] .tma-glass-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tma-page-enter,
+  .animate-tma-slide-right,
+  .animate-tma-fade-up,
+  .animate-tma-notif-open,
+  .animate-tma-fab-pop,
+  .tma-tap-ripple {
+    animation: none !important;
+  }
+}

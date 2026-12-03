@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { PlusCircle, Trophy, FileCheck, ExternalLink, AlertCircle, CheckCircle2, Clock, XCircle, X } from "lucide-react";
+import { PlusCircle, Trophy, FileCheck, ExternalLink, AlertCircle, CheckCircle2, Clock, XCircle, X, Upload } from "lucide-react";
 import { ACHIEVEMENT_CATEGORIES } from "@/lib/constants";
 
 export default function StudentAchievementsPage() {
@@ -15,6 +15,7 @@ export default function StudentAchievementsPage() {
     category: ACHIEVEMENT_CATEGORIES[0],
     description: "",
     proofUrl: "",
+    imageUrl: "",
     dateAchieved: new Date().toISOString().split("T")[0],
   });
   const [submitting, setSubmitting] = useState(false);
@@ -35,6 +36,27 @@ export default function StudentAchievementsPage() {
   useEffect(() => {
     loadAchievements();
   }, []);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setError("");
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Faqat rasm faylini tanlang (JPG, PNG, WebP)");
+      return;
+    }
+    if (file.size > 1.5 * 1024 * 1024) {
+      setError("Sertifikat rasmi hajmi 1.5 MB dan oshmasligi kerak");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setFormData((prev) => ({ ...prev, imageUrl: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +84,7 @@ export default function StudentAchievementsPage() {
         category: ACHIEVEMENT_CATEGORIES[0],
         description: "",
         proofUrl: "",
+        imageUrl: "",
         dateAchieved: new Date().toISOString().split("T")[0],
       });
       loadAchievements();
@@ -283,6 +306,48 @@ export default function StudentAchievementsPage() {
                 <span className="text-[11px] text-slate-400 block mt-1">
                   Bo&apos;lim xodimi tekshirishi uchun havola ochiq bo&apos;lishi kerak
                 </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Sertifikat yoki yutuq rasmi (ixtiyoriy)
+                </label>
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={formData.imageUrl}
+                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                    placeholder="https://... rasm linki yoki pastdan fayl tanlang"
+                    className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+                  />
+                  <label className="neu-btn-white w-full py-2 px-3 rounded-xl text-xs font-bold text-tiu-800 flex items-center justify-center space-x-2 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Qurilmadan rasm yuklash (max 1.5 MB)</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  {formData.imageUrl && (
+                    <div className="relative h-28 w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                      <img
+                        src={formData.imageUrl}
+                        alt="Sertifikat ko'rinishi"
+                        className="w-full h-full object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, imageUrl: "" })}
+                        aria-label="Rasmni tozalash"
+                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 text-slate-600 flex items-center justify-center shadow"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center gap-3 pt-3">

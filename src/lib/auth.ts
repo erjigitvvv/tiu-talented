@@ -6,6 +6,18 @@ import { prisma } from "./prisma";
 const JWT_SECRET = process.env.JWT_SECRET || "tiu-talented-super-secret-key-2026-development";
 export const COOKIE_NAME = "tiu_auth_token";
 
+export function getAuthCookieOptions(request: Request) {
+  const proto = request.headers.get("x-forwarded-proto");
+  const isHttps = proto === "https" || request.url.startsWith("https://");
+  return {
+    httpOnly: true,
+    secure: isHttps,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+    sameSite: (isHttps ? "none" : "lax") as "none" | "lax",
+  };
+}
+
 export interface TokenPayload {
   userId: string;
   email?: string | null;
@@ -57,6 +69,7 @@ export async function getCurrentUser() {
       email: user.email,
       phone: user.phone,
       studentId: user.studentId,
+      telegramId: user.telegramId,
       role: user.role,
       profile: user.profile,
     };

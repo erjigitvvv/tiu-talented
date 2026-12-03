@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import TelegramProvider from "@/components/telegram/TelegramProvider";
+import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
   title: "TIU Talented — Toshkent Xalqaro Universiteti Iqtidorli Talabalar Portali",
@@ -17,9 +18,13 @@ export default function RootLayout({
   return (
     <html lang="uz">
       <body className="flex flex-col min-h-screen text-slate-900 antialiased selection:bg-tiu-100 selection:text-tiu-900">
-        <Navbar />
-        <main className="flex-grow">{children}</main>
-        <Footer />
+        <Script
+          src="https://telegram.org/js/telegram-web-app.js"
+          strategy="beforeInteractive"
+        />
+        <TelegramProvider>
+          <AppShell>{children}</AppShell>
+        </TelegramProvider>
       </body>
     </html>
   );

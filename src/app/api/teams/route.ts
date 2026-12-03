@@ -29,7 +29,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Avtorizatsiyadan o'ting" }, { status: 401 });
     }
 
-    const { name, category, faculty, description, neededRoles, avatarUrl, projectUrl } = await request.json();
+    const {
+      name,
+      category,
+      faculty,
+      description,
+      neededRoles,
+      avatarUrl,
+      projectUrl,
+      leaderId,
+    } = await request.json();
 
     if (!name || !category || !description) {
       return NextResponse.json(
@@ -38,10 +47,33 @@ export async function POST(request: Request) {
       );
     }
 
-    const slug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)+/g, "") + "-" + Date.now();
+    const isAdmin = user.role === "DEPT_ADMIN" || user.role === "SUPER_ADMIN";
+    if (!isAdmin) {
+      return NextResponse.json(
+        { error: "Faqat moderator (admin) yangi jamoa yarata oladi" },
+        { status: 403 }
+      );
+    }
+
+    let resolvedLeaderId = user.id;
+
+    if (isAdmin && typeof leaderId === "string" && leaderId.trim()) {
+      const candidate = await prisma.user.findUnique({
+        where: { id: leaderId.trim() },
+        select: { id: true },
+      });
+      if (candidate) {
+        resolvedLeaderId = candidate.id;
+      }
+    }
+
+    const slug =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)+/g, "") +
+      "-" +
+      Date.now();
 
     const team = await prisma.team.create({
       data: {
@@ -53,11 +85,12 @@ export async function POST(request: Request) {
         neededRoles: neededRoles ? neededRoles.trim() : null,
         avatarUrl: avatarUrl ? avatarUrl.trim() : null,
         projectUrl: projectUrl ? projectUrl.trim() : null,
-        leaderId: user.id,
+        leaderId: resolvedLeaderId,
         members: {
           create: {
-            userId: user.id,
+            userId: resolvedLeaderId,
             role: "LEADER",
+            orderIndex: 1,
             status: "ACCEPTED",
           },
         },

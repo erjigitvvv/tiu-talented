@@ -2,8 +2,25 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Award, PlusCircle, Users, Calendar, AlertCircle, CheckCircle2, Gift, X } from "lucide-react";
+import { Award, PlusCircle, AlertCircle, CheckCircle2, Gift, X, Upload, FileText } from "lucide-react";
 import { OPPORTUNITY_TYPES } from "@/lib/constants";
+
+const EMPTY_FORM = {
+  title: "",
+  type: OPPORTUNITY_TYPES[0].value,
+  description: "",
+  requirements: "",
+  deadline: "",
+  quota: "3",
+  award: "",
+  organizer: "",
+  format: "OFFLINE",
+  participationType: "INDIVIDUAL",
+  directions: "",
+  imageUrl: "",
+  regulationUrl: "",
+  regulationName: "",
+};
 
 export default function DepartmentOpportunitiesPage() {
   const [opportunities, setOpportunities] = useState<any[]>([]);
@@ -11,18 +28,31 @@ export default function DepartmentOpportunitiesPage() {
   const [showModal, setShowModal] = useState(false);
 
   // Form state
-  const [formData, setFormData] = useState({
-    title: "",
-    type: OPPORTUNITY_TYPES[0].value,
-    description: "",
-    requirements: "",
-    deadline: "",
-    quota: "3",
-    award: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  const handleRegulationFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setError("");
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Nizom fayli hajmi 2 MB dan oshmasligi kerak");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setFormData((prev) => ({
+          ...prev,
+          regulationUrl: reader.result as string,
+          regulationName: file.name,
+        }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const loadData = () => {
     setLoading(true);
@@ -60,15 +90,7 @@ export default function DepartmentOpportunitiesPage() {
 
       setSuccessMsg("Yangi tanlov/grant muvaffaqiyatli e'lon qilindi!");
       setShowModal(false);
-      setFormData({
-        title: "",
-        type: OPPORTUNITY_TYPES[0].value,
-        description: "",
-        requirements: "",
-        deadline: "",
-        quota: "3",
-        award: "",
-      });
+      setFormData(EMPTY_FORM);
       loadData();
       setTimeout(() => setSuccessMsg(""), 4000);
     } catch {
@@ -278,6 +300,125 @@ export default function DepartmentOpportunitiesPage() {
                   placeholder="GPA kamida 4.5, IELTS 7.0+, ilmiy maqola..."
                   className="neu-sunken w-full p-3.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Tashkilotchi (ixtiyoriy)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.organizer}
+                    onChange={(e) => setFormData({ ...formData, organizer: e.target.value })}
+                    placeholder="Masalan: TIU Rektorati"
+                    className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Yo&apos;nalishlar (vergul bilan)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.directions}
+                    onChange={(e) => setFormData({ ...formData, directions: e.target.value })}
+                    placeholder="IT, FinTech, Iqtisodiyot"
+                    className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Formati
+                  </label>
+                  <select
+                    value={formData.format}
+                    onChange={(e) => setFormData({ ...formData, format: e.target.value })}
+                    className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30 font-semibold"
+                  >
+                    <option value="OFFLINE">Offline</option>
+                    <option value="ONLINE">Online</option>
+                    <option value="HYBRID">Online / Offline</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Ishtirok turi
+                  </label>
+                  <select
+                    value={formData.participationType}
+                    onChange={(e) => setFormData({ ...formData, participationType: e.target.value })}
+                    className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30 font-semibold"
+                  >
+                    <option value="INDIVIDUAL">Yakka</option>
+                    <option value="TEAM">Jamoaviy</option>
+                    <option value="BOTH">Yakka / Jamoaviy</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Banner / Rasm havolasi (Ixtiyoriy)
+                </label>
+                <input
+                  type="url"
+                  value={formData.imageUrl}
+                  onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                  placeholder="https://images.unsplash.com/... (bo'sh qoldirish mumkin)"
+                  className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Nizom fayli (Ixtiyoriy — PDF/DOCX yuklash yoki havola)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <label className="neu-btn-white px-4 py-2.5 rounded-xl text-xs font-bold text-tiu-800 inline-flex items-center justify-center space-x-2 cursor-pointer flex-shrink-0">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Fayl yuklash</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.txt"
+                      onChange={handleRegulationFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.regulationUrl.startsWith("data:") ? formData.regulationName : formData.regulationUrl}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        regulationUrl: e.target.value,
+                        regulationName: e.target.value.split("/").pop() || "Nizom.pdf",
+                      })
+                    }
+                    placeholder="/files/nizom.pdf yoki fayl havolasi"
+                    className="neu-sunken flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+                  />
+                </div>
+                {formData.regulationName && formData.regulationUrl && (
+                  <div className="text-[11px] font-semibold text-emerald-700 flex items-center justify-between bg-emerald-50/80 px-3 py-1.5 rounded-lg border border-emerald-200">
+                    <span className="inline-flex items-center space-x-1.5 truncate">
+                      <FileText className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span className="truncate">{formData.regulationName}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, regulationUrl: "", regulationName: "" })}
+                      className="text-red-500 hover:underline ml-2 text-[10px]"
+                    >
+                      Olib tashlash
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-3 pt-3">

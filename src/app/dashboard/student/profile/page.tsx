@@ -4,6 +4,25 @@ import { useState, useEffect } from "react";
 import { User, Save, CheckCircle2, AlertCircle, Building2, BookOpen, GraduationCap } from "lucide-react";
 import { DEKANATLAR, SPECIALTIES } from "@/lib/constants";
 
+const PRESET_BANNERS = [
+  {
+    label: "Royal Blue",
+    url: "https://images.unsplash.com/photo-1557683316-973673baf926?w=1200&auto=format&fit=crop&q=80",
+  },
+  {
+    label: "Soft Glass",
+    url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80",
+  },
+  {
+    label: "Tech Indigo",
+    url: "https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=1200&auto=format&fit=crop&q=80",
+  },
+  {
+    label: "Academic Sky",
+    url: "https://images.unsplash.com/photo-1557683311-eac922347aa1?w=1200&auto=format&fit=crop&q=80",
+  },
+];
+
 export default function StudentProfilePage() {
   const [formData, setFormData] = useState({
     firstName: "",
@@ -17,6 +36,10 @@ export default function StudentProfilePage() {
     phone: "",
     bio: "",
     avatarUrl: "",
+    bannerUrl: "",
+    headline: "",
+    interests: "",
+    experience: "",
     skills: "",
     telegram: "",
     instagram: "",
@@ -46,6 +69,10 @@ export default function StudentProfilePage() {
             phone: p.phone || data.user.phone || "",
             bio: p.bio || "",
             avatarUrl: p.avatarUrl || "",
+            bannerUrl: p.bannerUrl || "",
+            headline: p.headline || "",
+            interests: p.interests || "",
+            experience: p.experience || "",
             skills: p.skills || "",
             telegram: p.telegram || "",
             instagram: p.instagram || "",
@@ -159,7 +186,7 @@ export default function StudentProfilePage() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Telefon Raqam *
+                Telefon Raqam (faqat boshqaruvchi ko&apos;radi) *
               </label>
               <input
                 type="text"
@@ -168,34 +195,6 @@ export default function StudentProfilePage() {
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="+998 90 123 45 67"
-                className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Telegram Username
-              </label>
-              <input
-                type="text"
-                name="telegram"
-                value={formData.telegram}
-                onChange={handleChange}
-                placeholder="@username"
-                className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Instagram Username
-              </label>
-              <input
-                type="text"
-                name="instagram"
-                value={formData.instagram}
-                onChange={handleChange}
-                placeholder="@username"
                 className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
               />
             </div>
@@ -308,6 +307,34 @@ export default function StudentProfilePage() {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Qisqa pozitsiya (Headline)
+            </label>
+            <input
+              type="text"
+              name="headline"
+              value={formData.headline}
+              onChange={handleChange}
+              placeholder="3-kurs Software Engineering talabasi | Backend Developer"
+              className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Qiziqishlar (Vergul bilan ajrating)
+            </label>
+            <input
+              type="text"
+              name="interests"
+              value={formData.interests}
+              onChange={handleChange}
+              placeholder="Sun'iy Intellekt, FinTech, Startaplar, Robototexnika"
+              className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
               Ko&apos;nikmalar (Vergul bilan ajrating)
             </label>
             <input
@@ -317,6 +344,20 @@ export default function StudentProfilePage() {
               onChange={handleChange}
               placeholder="Python, React, Data Analysis, IELTS 7.5, UI/UX"
               className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Tajriba (Ixtiyoriy — har bir qator alohida)
+            </label>
+            <textarea
+              rows={2}
+              name="experience"
+              value={formData.experience}
+              onChange={handleChange}
+              placeholder="Backend Developer — Uzum Tech (2025–hozirgi)"
+              className="neu-sunken w-full p-3.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
             />
           </div>
 
@@ -332,6 +373,38 @@ export default function StudentProfilePage() {
               placeholder="https://images.unsplash.com/... yoki rasm linki"
               className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
             />
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Fon Banneri (Banner) URL
+            </label>
+            <input
+              type="url"
+              name="bannerUrl"
+              value={formData.bannerUrl}
+              onChange={handleChange}
+              placeholder="https://images.unsplash.com/... yoki tayyor banner tanlang"
+              className="neu-sunken w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600/30"
+            />
+            <div className="flex flex-wrap gap-2">
+              {PRESET_BANNERS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() =>
+                    setFormData({ ...formData, bannerUrl: preset.url })
+                  }
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                    formData.bannerUrl === preset.url
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>

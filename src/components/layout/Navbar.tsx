@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogOut, Menu, X, ArrowLeft } from "lucide-react";
+import { useTelegram } from "@/components/telegram/TelegramProvider";
 
 interface CurrentUser {
   id: string;
@@ -20,6 +21,7 @@ interface CurrentUser {
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { isTelegram, isMiniApp } = useTelegram();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -37,9 +39,14 @@ export default function Navbar() {
   }, [pathname]);
 
   const handleLogout = async () => {
+    try {
+      sessionStorage.setItem("tiu_tma_logged_out", "1");
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
-    router.push("/");
+    router.push(isTelegram || isMiniApp ? "/tma" : "/");
     router.refresh();
   };
 

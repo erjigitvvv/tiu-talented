@@ -1,27 +1,74 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, signToken, COOKIE_NAME } from "@/lib/auth";
+import {
+  hashPassword,
+  signToken,
+  COOKIE_NAME,
+  TokenPayload,
+  getAuthCookieOptions,
+} from "@/lib/auth";
+import {
+  normalizePhone,
+  validatePassword,
+  validateEmailOptional,
+} from "@/lib/validation";
+import { verifyTelegramInitData } from "@/lib/telegram";
 
 export async function POST(request: Request) {
   try {
-    const { firstName, lastName, phone, password, email } = await request.json();
+    const {
+      firstName,
+      lastName,
+      phone,
+      email,
+      password,
+      telegramInitData,
+    } = await request.json();
 
-    if (!firstName || !lastName || !phone || !password) {
+    const cleanFirstName = typeof firstName === "string" ? firstName.trim() : "";
+    const cleanLastName = typeof lastName === "string" ? lastName.trim() : "";
+    const rawPhone = typeof phone === "string" ? phone.trim() : "";
+    const rawPassword = typeof password === "string" ? password : "";
+
+    if (!cleanFirstName || !cleanLastName || !rawPhone || !rawPassword) {
       return NextResponse.json(
         { error: "Ism, familiya, telefon raqam va parolni kiritish majburiy" },
         { status: 400 }
       );
     }
 
-    const cleanPhone = phone.trim();
-    const cleanEmail = email ? email.toLowerCase().trim() : null;
-    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+    const passwordCheck = validatePassword(rawPassword);
+    if (!passwordCheck.valid) {
+      return NextResponse.json(
+        { error: passwordCheck.error },
+        { status: 400 }
+      );
+    }
+
+    const emailCheck = validateEmailOptional(email);
+    if (!emailCheck.valid) {
+      return NextResponse.json(
+        { error: emailCheck.error },
+        { status: 400 }
+      );
+    }
+    const cleanEmail = emailCheck.cleanEmail;
+
+    const cleanPhone = normalizePhone(rawPhone);
+    const digitCount = cleanPhone.replace(/\D/g, "").length;
+    if (digitCount < 9) {
+      return NextResponse.json(
+        { error: "Telefon raqam noto'g'ri formatda kiritilgan" },
+        { status: 400 }
+      );
+    }
 
     // Tekshirish: telefon yoki email oldin ro'yxatdan o'tganmi?
+    const phoneCandidates = Array.from(new Set([cleanPhone, rawPhone]));
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [
-          { phone: cleanPhone },
+          ...phoneCandidates.map((p) => ({ phone: p })),
           ...(cleanEmail ? [{ email: cleanEmail }] : []),
         ],
       },
@@ -34,20 +81,42 @@ export async function POST(request: Request) {
       );
     }
 
-    const passwordHash = await hashPassword(password);
+    // Optional Telegram Mini App verification and linking
+    let verifiedTgUser =
+      typeof telegramInitData === "string" && telegramInitData
+        ? verifyTelegramInitData(telegramInitData)
+        : null;
+
+    if (verifiedTgUser) {
+      const existingByTg = await prisma.user.findUnique({
+        where: { telegramId: verifiedTgUser.id },
+        select: { id: true },
+      });
+      if (existingByTg) {
+        verifiedTgUser = null;
+      }
+    }
+
+    const fullName = `${cleanFirstName} ${cleanLastName}`;
+    const passwordHash = await hashPassword(rawPassword);
 
     const user = await prisma.user.create({
       data: {
         phone: cleanPhone,
         email: cleanEmail,
+        telegramId: verifiedTgUser?.id ?? null,
         passwordHash,
         role: "STUDENT",
         profile: {
           create: {
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
+            firstName: cleanFirstName,
+            lastName: cleanLastName,
             fullName,
             phone: cleanPhone,
+            telegram: verifiedTgUser?.username
+              ? `@${verifiedTgUser.username}`
+              : null,
+            avatarUrl: verifiedTgUser?.photoUrl || null,
             dekanat: "Axborot Texnologiyalari Dekanati",
             faculty: "Axborot Texnologiyalari Dekanati",
             specialty: "Yo'nalish tanlanmagan",
@@ -64,7 +133,7 @@ export async function POST(request: Request) {
       userId: user.id,
       email: user.email,
       phone: user.phone,
-      role: user.role as any,
+      role: user.role as TokenPayload["role"],
       studentId: user.studentId,
     });
 
@@ -74,6 +143,7 @@ export async function POST(request: Request) {
         id: user.id,
         phone: user.phone,
         email: user.email,
+        telegramId: user.telegramId,
         role: user.role,
         fullName: user.profile?.fullName,
       },
@@ -82,11 +152,7 @@ export async function POST(request: Request) {
     response.cookies.set({
       name: COOKIE_NAME,
       value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
+      ...getAuthCookieOptions(request),
     });
 
     return response;

@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { comparePassword, signToken, COOKIE_NAME } from "@/lib/auth";
+import {
+  comparePassword,
+  signToken,
+  COOKIE_NAME,
+  TokenPayload,
+  getAuthCookieOptions,
+} from "@/lib/auth";
+import { normalizePhone } from "@/lib/validation";
+import { verifyTelegramInitData } from "@/lib/telegram";
 
 export async function POST(request: Request) {
   try {
-    const { login, password, email } = await request.json();
+    const { login, password, email, telegramInitData } = await request.json();
     const identifier = (login || email || "").trim();
 
     if (!identifier || !password) {
@@ -15,13 +23,15 @@ export async function POST(request: Request) {
     }
 
     const cleanIdentifier = identifier.toLowerCase();
+    const normalizedPhone = normalizePhone(identifier);
 
-    // Qidiruv: email, telefon yoki studentId bo'yicha
+    // Qidiruv: email, telefon (asl va normallashtirilgan) yoki studentId bo'yicha
     const user = await prisma.user.findFirst({
       where: {
         OR: [
           { email: cleanIdentifier },
           { phone: identifier },
+          ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
           { studentId: identifier.toUpperCase() },
         ],
       },
@@ -43,11 +53,41 @@ export async function POST(request: Request) {
       );
     }
 
+    // Optional Telegram Mini App account linking upon successful login
+    let linkedTelegramId = user.telegramId;
+    if (typeof telegramInitData === "string" && telegramInitData && !user.telegramId) {
+      const tgUser = verifyTelegramInitData(telegramInitData);
+      if (tgUser) {
+        const existingTgOwner = await prisma.user.findUnique({
+          where: { telegramId: tgUser.id },
+          select: { id: true },
+        });
+        if (!existingTgOwner) {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              telegramId: tgUser.id,
+              ...(user.profile && !user.profile.telegram && tgUser.username
+                ? {
+                    profile: {
+                      update: {
+                        telegram: `@${tgUser.username}`,
+                      },
+                    },
+                  }
+                : {}),
+            },
+          });
+          linkedTelegramId = tgUser.id;
+        }
+      }
+    }
+
     const token = signToken({
       userId: user.id,
       email: user.email,
       phone: user.phone,
-      role: user.role as any,
+      role: user.role as TokenPayload["role"],
       studentId: user.studentId,
     });
 
@@ -57,6 +97,7 @@ export async function POST(request: Request) {
         id: user.id,
         email: user.email,
         phone: user.phone,
+        telegramId: linkedTelegramId,
         role: user.role,
         studentId: user.studentId,
         fullName: user.profile?.fullName,
@@ -66,11 +107,7 @@ export async function POST(request: Request) {
     response.cookies.set({
       name: COOKIE_NAME,
       value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
+      ...getAuthCookieOptions(request),
     });
 
     return response;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { ACHIEVEMENT_CATEGORIES } from "@/lib/constants";
 
 export async function GET() {
   try {
@@ -30,11 +31,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const { title, category, description, proofUrl, dateAchieved } = await request.json();
+    const { title, category, description, proofUrl, imageUrl, dateAchieved } =
+      await request.json();
 
-    if (!title || !category || !description || !proofUrl) {
+    const trimmedTitle = typeof title === "string" ? title.trim() : "";
+    const normalizedCategory =
+      typeof category === "string" && category.trim()
+        ? category.trim()
+        : ACHIEVEMENT_CATEGORIES[0];
+    const normalizedDescription =
+      typeof description === "string" ? description.trim() : "";
+    const normalizedImageUrl =
+      typeof imageUrl === "string" && imageUrl.trim() ? imageUrl.trim() : null;
+    const normalizedProofUrl =
+      typeof proofUrl === "string" && proofUrl.trim() ? proofUrl.trim() : "";
+
+    if (!trimmedTitle || (!normalizedImageUrl && !normalizedProofUrl)) {
       return NextResponse.json(
-        { error: "Barcha maydonlarni to'ldiring (nomi, toifasi, tavsifi va dalil havolasi)" },
+        { error: "Yutuq sarlavhasi va rasm yoki dalil havolasini kiriting" },
         { status: 400 }
       );
     }
@@ -42,10 +56,11 @@ export async function POST(request: Request) {
     const achievement = await prisma.achievement.create({
       data: {
         userId: user.id,
-        title: title.trim(),
-        category,
-        description: description.trim(),
-        proofUrl: proofUrl.trim(),
+        title: trimmedTitle,
+        category: normalizedCategory,
+        description: normalizedDescription,
+        proofUrl: normalizedProofUrl || normalizedImageUrl || "",
+        imageUrl: normalizedImageUrl,
         dateAchieved: dateAchieved ? new Date(dateAchieved) : new Date(),
         status: "PENDING",
         points: 0,

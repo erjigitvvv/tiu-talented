@@ -3,12 +3,25 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, ArrowRight, Lock, User, AlertCircle, GraduationCap, Building2 } from "lucide-react";
+import {
+  Sparkles,
+  ArrowRight,
+  Lock,
+  User,
+  AlertCircle,
+  GraduationCap,
+  Building2,
+  Eye,
+  EyeOff,
+} from "lucide-react";
+import { useTelegram } from "@/components/telegram/TelegramProvider";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { initData } = useTelegram();
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -21,7 +34,11 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ login, password }),
+        body: JSON.stringify({
+          login,
+          password,
+          telegramInitData: initData || undefined,
+        }),
       });
 
       const data = await res.json();
@@ -29,6 +46,12 @@ export default function LoginPage() {
         setError(data.error || "Kirishda xatolik yuz berdi");
         setLoading(false);
         return;
+      }
+
+      try {
+        sessionStorage.removeItem("tiu_tma_logged_out");
+      } catch {
+        // Ignore storage errors
       }
 
       if (data.user.role === "STUDENT") {
@@ -97,13 +120,25 @@ export default function LoginPage() {
             <div className="relative">
               <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="neu-sunken w-full pl-11 pr-4 py-3 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600 focus:bg-white transition-all"
+                className="neu-sunken w-full pl-11 pr-11 py-3 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-tiu-600 focus:bg-white transition-all"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label="Parolni ko'rsatish"
+                className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-700 p-0.5"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -150,9 +185,9 @@ export default function LoginPage() {
 
         {/* Ro'yxatdan o'tish havolasi */}
         <div className="text-center text-xs text-slate-600 pt-2 border-t border-slate-100">
-          Hali ro&apos;yxatdan o&apos;tmaganmisiz?{" "}
+          Hisobingiz yo&apos;qmi?{" "}
           <Link href="/register" className="font-bold text-tiu-800 hover:text-tiu-950 underline ml-1">
-            Ro&apos;yxatdan o&apos;tish
+            Hisob yaratish
           </Link>
         </div>
       </div>
