@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut, Menu, X, ArrowLeft } from "lucide-react";
+import {
+  LogOut,
+  Menu,
+  X,
+  ArrowLeft,
+  Home,
+  Users,
+  Trophy,
+  Award,
+} from "lucide-react";
 import { useTelegram } from "@/components/telegram/TelegramProvider";
 
 interface CurrentUser {
@@ -51,12 +60,10 @@ export default function Navbar() {
   };
 
   const navLinks = [
-    { name: "Asosiy", href: "/" },
-    { name: "Jamoalar", href: "/teams" },
-    { name: "Iqtidorlilar", href: "/talents" },
-    { name: "Tanlovlar va Grantlar", href: "/opportunities" },
-    { name: "Olimlar Chati", href: "/chat" },
-    { name: "Yangiliklar", href: "/news" },
+    { name: "Asosiy", href: "/", icon: Home },
+    { name: "Jamoalar", href: "/teams", icon: Users },
+    { name: "Iqtidorlilar", href: "/talents", icon: Trophy },
+    { name: "Tanlovlar", href: "/opportunities", icon: Award },
   ];
 
   const getDashboardHref = () => {
@@ -66,57 +73,47 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-2xl border-b border-white/80 shadow-[0_8px_30px_rgba(15,23,42,0.035),inset_0_-1px_0_rgba(255,255,255,0.9)] transition-all">
+    <header className="sticky top-0 z-50 bg-white border-b-[3px] border-slate-950 shadow-[0_4px_0_#0f172a]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-20 items-center">
-          
-          {/* YUQORI CHAP TARAFDA: TIU RASMIY LOGOSI VA MINIMALISTIK BRENDING */}
+          {/* YUQORI CHAP: TIU LOGO VA PIXEL BRENDING */}
           <Link href="/" className="flex items-center space-x-3 group">
-            {/* TIU Rasmiy Logosi - Backgroundsiz */}
             <img
               src="/images/tiu-logo.png"
               alt="Tashkent International University"
-              className="h-11 sm:h-12 w-auto object-contain transition-transform group-hover:scale-105"
+              className="h-11 sm:h-12 w-auto object-contain"
             />
-
-            {/* Platforma Matnli Logosi */}
             <div className="hidden sm:block">
-              <div className="flex items-center space-x-1.5">
-                <span className="font-black text-xl tracking-tight text-tiu-950">TIU</span>
-                <span className="text-xl font-black bg-gradient-to-r from-tiu-700 via-tiu-800 to-amber-600 bg-clip-text text-transparent">
+              <div className="flex items-center space-x-1.5 font-pixel">
+                <span className="font-bold text-2xl tracking-wider text-slate-950">TIU</span>
+                <span className="px-1.5 py-0.5 text-lg font-bold bg-tiu-900 text-amber-300 border-2 border-slate-950 shadow-[2px_2px_0_#0f172a]">
                   TALENTED
                 </span>
               </div>
-              <p className="text-[10px] tracking-wider uppercase text-slate-400 font-bold -mt-1">
-                {isDashboard ? "Boshqaruv Kabineti" : "Toshkent Xalqaro Universiteti"}
+              <p className="text-[10px] tracking-widest uppercase text-slate-500 font-bold mt-0.5">
+                {isDashboard ? ">> BOSHQARUV KABINETI" : ">> TOSHKENT XALQARO UNIVERSITETI"}
               </p>
             </div>
           </Link>
 
-          {/* O'rta: Minimalistik va Backgroundsiz Navigatsiya (Cursor qoyilganda animatsion chiziq) */}
+          {/* O'RTA: PIXEL NAVIGATSIYA */}
           {!isDashboard ? (
-            <nav className="hidden md:flex items-center space-x-1 lg:space-x-2">
+            <nav className="hidden md:flex items-center space-x-2">
               {navLinks.map((link) => {
+                const Icon = link.icon;
                 const isActive = pathname === link.href;
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`relative px-3.5 py-2 text-xs lg:text-sm font-bold transition-colors duration-200 group ${
-                      isActive ? "text-tiu-950 font-black" : "text-slate-600 hover:text-tiu-950"
+                    className={`font-pixel px-3.5 py-2 text-sm font-bold tracking-wide transition-all inline-flex items-center space-x-2 border-2 ${
+                      isActive
+                        ? "bg-amber-300 text-slate-950 border-slate-950 shadow-[3px_3px_0_#0f172a]"
+                        : "bg-transparent border-transparent text-slate-700 hover:bg-tiu-50 hover:text-slate-950 hover:border-slate-950 hover:shadow-[3px_3px_0_#0f172a]"
                     }`}
                   >
-                    <span className="relative z-10 transition-transform duration-200 group-hover:-translate-y-0.5 inline-block">
-                      {link.name}
-                    </span>
-                    {/* Backgroundsiz jonli animatsion chiziq */}
-                    <span
-                      className={`absolute bottom-0 left-2 right-2 h-[2.5px] bg-gradient-to-r from-tiu-800 via-tiu-900 to-amber-500 rounded-full transition-all duration-300 ease-out ${
-                        isActive
-                          ? "opacity-100 scale-x-100"
-                          : "opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100"
-                      }`}
-                    />
+                    <Icon className="w-4 h-4" />
+                    <span>{link.name}</span>
                   </Link>
                 );
               })}
@@ -125,7 +122,7 @@ export default function Navbar() {
             <div className="hidden md:flex items-center space-x-3">
               <Link
                 href="/"
-                className="neu-btn-white inline-flex items-center space-x-2 text-xs font-bold text-slate-700 hover:text-tiu-950 px-4 py-2 rounded-xl transition-all"
+                className="pixel-btn-white inline-flex items-center space-x-2 text-xs font-bold px-4 py-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Asosiy sahifaga qaytish</span>
@@ -133,17 +130,17 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* O'ng tomon: Kirish / Profil Boshqaruvi (Glassmorphism & Neumorphism) */}
+          {/* O'NG TOMON: PROFIL / KIRISH */}
           <div className="flex items-center space-x-3">
             {loading ? (
-              <div className="w-24 h-10 bg-slate-100/80 animate-pulse rounded-2xl" />
+              <div className="w-24 h-10 bg-slate-200 border-2 border-slate-950 animate-pulse" />
             ) : user ? (
-              <div className="flex items-center space-x-2 bg-white/85 backdrop-blur-md p-1.5 pl-3 pr-2 rounded-2xl border border-white/90 shadow-[4px_4px_14px_rgba(15,23,42,0.04),-3px_-3px_10px_rgba(255,255,255,0.95)]">
+              <div className="flex items-center space-x-2 bg-amber-50 p-1.5 pl-2.5 pr-2 border-2 border-slate-950 shadow-[3px_3px_0_#0f172a]">
                 <Link
                   href={getDashboardHref()}
-                  className="flex items-center space-x-2.5 py-1 pr-2 rounded-xl text-slate-800 hover:text-tiu-900 transition-colors"
+                  className="flex items-center space-x-2.5 pr-2 text-slate-950 hover:text-tiu-800"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-tiu-900 text-white flex items-center justify-center text-xs font-black uppercase overflow-hidden shadow-xs ring-1 ring-white/60">
+                  <div className="w-8 h-8 bg-tiu-900 text-white flex items-center justify-center text-xs font-pixel font-bold uppercase overflow-hidden border-2 border-slate-950">
                     {user.profile?.avatarUrl ? (
                       <img src={user.profile.avatarUrl} alt="" className="w-full h-full object-cover" />
                     ) : (
@@ -151,99 +148,106 @@ export default function Navbar() {
                     )}
                   </div>
                   <div className="text-left hidden lg:block">
-                    <span className="text-xs font-extrabold text-slate-900 block max-w-[130px] truncate leading-tight">
+                    <span className="font-pixel text-xs font-bold text-slate-950 block max-w-[130px] truncate leading-tight">
                       {user.profile?.fullName || user.phone || user.email}
                     </span>
-                    <span className="text-[10px] font-bold text-tiu-700 block">
-                      {user.role === "STUDENT" ? "Talaba Kabineti" : "Bo'lim Boshlig'i"}
+                    <span className="text-[10px] font-bold text-tiu-800 block">
+                      {user.role === "STUDENT" ? "TALABA" : "ADMIN"}
                     </span>
                   </div>
                 </Link>
                 <button
                   onClick={handleLogout}
                   title="Chiqish"
-                  className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50/80 rounded-xl transition-colors"
+                  className="p-1.5 bg-white text-slate-700 hover:bg-rose-500 hover:text-white border-2 border-slate-950 transition-colors"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center space-x-2">
-                <Link
-                  href="/login"
-                  className="neu-btn-primary px-6 py-2.5 text-xs font-black rounded-2xl"
-                >
-                  Kirish
-                </Link>
-              </div>
+              <Link
+                href="/login"
+                className="pixel-btn-primary px-5 py-2 text-sm font-bold"
+              >
+                KIRISH
+              </Link>
             )}
 
             {/* Mobile menu button */}
             <div className="md:hidden flex items-center">
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="neu-btn-white p-2.5 text-slate-700 hover:text-tiu-900 rounded-2xl"
+                aria-label="Menyuni ochish"
+                className="pixel-btn-white p-2"
               >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
           </div>
-
         </div>
       </div>
 
-      {/* Mobile Drawer (Glassmorphic) */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-200/70 bg-white/95 backdrop-blur-2xl px-5 pt-3 pb-6 space-y-2">
+        <div className="md:hidden border-t-2 border-slate-950 bg-white px-5 pt-3 pb-6 space-y-2 shadow-[0_6px_0_#0f172a]">
           {!isDashboard ? (
-            navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 hover:text-tiu-900"
-              >
-                {link.name}
-              </Link>
-            ))
+            navLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`font-pixel flex items-center space-x-3 px-3.5 py-2.5 text-sm font-bold border-2 ${
+                    isActive
+                      ? "bg-amber-300 border-slate-950 text-slate-950 shadow-[3px_3px_0_#0f172a]"
+                      : "bg-slate-50 border-slate-950 text-slate-800"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{link.name}</span>
+                </Link>
+              );
+            })
           ) : (
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center space-x-2 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100"
+              className="pixel-btn-white flex items-center space-x-2 px-3.5 py-2.5 text-sm font-bold"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Asosiy portalga qaytish</span>
             </Link>
           )}
 
-          <div className="pt-3 border-t border-slate-200">
+          <div className="pt-3 border-t-2 border-slate-950">
             {user ? (
               <div className="space-y-2">
                 <Link
                   href={getDashboardHref()}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block w-full text-center px-4 py-3 rounded-2xl bg-tiu-900 text-white font-bold text-sm shadow-sm"
+                  className="pixel-btn-primary block w-full text-center px-4 py-3 text-sm font-bold"
                 >
-                  Kabinetga o&apos;tish ({user.profile?.fullName || "Profil"})
+                  Kabinet ({user.profile?.fullName || "Profil"})
                 </Link>
                 <button
                   onClick={() => {
                     setMobileMenuOpen(false);
                     handleLogout();
                   }}
-                  className="w-full text-center px-4 py-2.5 rounded-2xl border border-red-200 text-red-600 font-bold text-xs hover:bg-red-50"
+                  className="w-full text-center px-4 py-2.5 bg-rose-50 border-2 border-slate-950 text-rose-700 font-pixel font-bold text-xs shadow-[2px_2px_0_#0f172a]"
                 >
-                  Chiqish
+                  CHIQISH
                 </button>
               </div>
             ) : (
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block text-center px-4 py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-sm shadow-md"
+                className="pixel-btn-primary block text-center px-4 py-3 text-sm font-bold"
               >
-                Kirish
+                KIRISH
               </Link>
             )}
           </div>

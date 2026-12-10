@@ -4,324 +4,425 @@
 
 :root {
   --foreground-rgb: 15, 23, 42;
-}
-
-body {
-  color: rgb(var(--foreground-rgb));
-  background-color: #f8fafc;
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(14, 141, 232, 0.035) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(217, 119, 6, 0.03) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(14, 141, 232, 0.02) 0px, transparent 50%);
-  background-attachment: fixed;
-  min-height: 100vh;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Glassmorphism + Neumorphism Fusion Utility Classes */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 
-    0 10px 30px -5px rgba(15, 23, 42, 0.035),
-    -6px -6px 20px rgba(255, 255, 255, 0.9);
-}
-
-.glass-neu-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 
-    6px 6px 16px rgba(15, 23, 42, 0.035),
-    -6px -6px 16px rgba(255, 255, 255, 0.95),
-    inset 0 1px 1px rgba(255, 255, 255, 0.8);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-neu-card:hover {
-  box-shadow: 
-    10px 14px 30px rgba(15, 23, 42, 0.06),
-    -8px -8px 24px rgba(255, 255, 255, 1),
-    inset 0 1px 2px rgba(255, 255, 255, 1);
-  transform: translateY(-2px);
-}
-
-.neu-sunken {
-  background: rgba(248, 250, 252, 0.7);
-  box-shadow: 
-    inset 2px 2px 5px rgba(15, 23, 42, 0.04),
-    inset -2px -2px 5px rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(226, 232, 240, 0.7);
-}
-
-.neu-btn-primary {
-  background: linear-gradient(135deg, #072849 0%, #0358a0 100%);
-  color: #ffffff;
-  box-shadow: 
-    4px 4px 12px rgba(7, 40, 73, 0.25),
-    -2px -2px 8px rgba(255, 255, 255, 0.6);
-  transition: all 0.25s ease;
-}
-
-.neu-btn-primary:hover {
-  box-shadow: 
-    6px 6px 18px rgba(7, 40, 73, 0.32),
-    -3px -3px 10px rgba(255, 255, 255, 0.8);
-  transform: translateY(-1px);
-}
-
-.neu-btn-primary:active {
-  box-shadow: 
-    inset 2px 2px 5px rgba(0, 0, 0, 0.3);
-  transform: translateY(0);
-}
-
-.neu-btn-white {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 
-    3px 3px 8px rgba(15, 23, 42, 0.04),
-    -3px -3px 8px rgba(255, 255, 255, 0.95);
-  transition: all 0.25s ease;
-}
-
-.neu-btn-white:hover {
-  box-shadow: 
-    5px 5px 14px rgba(15, 23, 42, 0.07),
-    -4px -4px 12px rgba(255, 255, 255, 1);
-  transform: translateY(-1px);
-}
-
-.neu-btn-white:active {
-  box-shadow: 
-    inset 2px 2px 4px rgba(15, 23, 42, 0.06),
-    inset -2px -2px 4px rgba(255, 255, 255, 0.8);
-  transform: translateY(0);
-}
-
-.neu-pill {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 
-    2px 2px 6px rgba(15, 23, 42, 0.03),
-    -2px -2px 6px rgba(255, 255, 255, 0.9);
-}
-
-.gradient-tiu {
-  background: linear-gradient(135deg, #072849 0%, #0358a0 50%, #026fc6 100%);
-}
-
-.gradient-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.95) 100%);
-  border: 1px solid rgba(226, 232, 240, 0.8);
-}
-
-.badge-verified {
-  background-color: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
-}
-
-.badge-pending {
-  background-color: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
-}
-
-.badge-rejected {
-  background-color: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  --pixel-ink: #0f172a;
+  --pixel-paper: #f7f6f1;
+  --pixel-surface: #ffffff;
+  --pixel-blue: #1d4ed8;
+  --pixel-navy: #072849;
+  --pixel-gold: #f59e0b;
+  --pixel-emerald: #10b981;
+  --pixel-rose: #e11d48;
 }
 
 /* =========================================================
-   Telegram Mini App — Soft Modern UI + Light Minimalism
-   Royal Blue Gradient Accent, Dark Chips & Frosted Glass Chips
+   TIU TALENTED — MODERN CLEAN PIXEL DESIGN SYSTEM (WEB + TMA)
+   ========================================================= */
+
+body {
+  color: var(--pixel-ink);
+  background-color: var(--pixel-paper);
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.11) 1.25px, transparent 1.25px),
+    linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 24px 24px;
+  background-attachment: fixed;
+  min-height: 100vh;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Pixel Display Typography for all headings & key numbers */
+.pixel-theme h1,
+.pixel-theme h2,
+.pixel-theme h3,
+.pixel-theme h4 {
+  font-family: var(--font-pixel), monospace;
+  letter-spacing: 0.01em;
+}
+
+/* Enforce crisp 8-bit pixel geometry across containers, cards & controls */
+.pixel-theme .rounded-3xl,
+.pixel-theme .rounded-2xl,
+.pixel-theme .rounded-xl,
+.pixel-theme .rounded-lg,
+.pixel-theme .rounded-md {
+  border-radius: 0px !important;
+}
+
+/* Pixel avatars: crisp square RPG portrait frames */
+.pixel-theme .rounded-full {
+  border-radius: 0px !important;
+}
+
+/* Pixel Scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: #edece4;
+  border-left: 2px solid var(--pixel-ink);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--pixel-navy);
+  border: 2px solid var(--pixel-ink);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pixel-blue);
+}
+
+/* =========================================================
+   CORE PIXEL SURFACES & CONTAINERS
+   ========================================================= */
+
+.pixel-box,
+.glass-panel {
+  background: var(--pixel-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2.5px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow:
+    5px 5px 0px var(--pixel-ink),
+    inset 2px 2px 0px #ffffff,
+    inset -2px -2px 0px #e2e8f0 !important;
+}
+
+.pixel-card,
+.glass-neu-card {
+  background: var(--pixel-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow:
+    4px 4px 0px var(--pixel-ink),
+    inset 2px 2px 0px #ffffff,
+    inset -2px -2px 0px #e2e8f0 !important;
+  transition: transform 0.12s steps(2), box-shadow 0.12s steps(2), border-color 0.12s ease !important;
+}
+
+.pixel-card:hover,
+.glass-neu-card:hover {
+  transform: translate(-2px, -2px) !important;
+  box-shadow:
+    6px 6px 0px var(--pixel-ink),
+    inset 2px 2px 0px #ffffff,
+    inset -2px -2px 0px #dbeafe !important;
+}
+
+/* Sunken Pixel Inputs & Stat Wells */
+.pixel-sunken,
+.neu-sunken {
+  background: #fffdf7 !important;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow:
+    inset 3px 3px 0px #e2e8f0,
+    inset -2px -2px 0px #ffffff !important;
+  transition: box-shadow 0.12s steps(2), background-color 0.12s ease;
+}
+
+.pixel-sunken:focus,
+.neu-sunken:focus {
+  background: #ffffff !important;
+  outline: none !important;
+  box-shadow:
+    inset 3px 3px 0px #dbeafe,
+    3px 3px 0px var(--pixel-blue) !important;
+}
+
+/* Primary Arcade Pixel Button */
+.pixel-btn-primary,
+.neu-btn-primary {
+  background: var(--pixel-navy) !important;
+  color: #ffffff !important;
+  font-family: var(--font-pixel), monospace;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow:
+    4px 4px 0px var(--pixel-ink),
+    inset 2px 2px 0px #1e5aa8,
+    inset -2px -2px 0px #041528 !important;
+  transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background-color 0.12s ease !important;
+}
+
+.pixel-btn-primary:hover,
+.neu-btn-primary:hover {
+  background: var(--pixel-blue) !important;
+  transform: translate(-2px, -2px) !important;
+  box-shadow:
+    6px 6px 0px var(--pixel-ink),
+    inset 2px 2px 0px #60a5fa,
+    inset -2px -2px 0px #1e3a8a !important;
+}
+
+.pixel-btn-primary:active,
+.neu-btn-primary:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow:
+    1px 1px 0px var(--pixel-ink),
+    inset 2px 2px 0px #041528 !important;
+}
+
+/* Secondary White Pixel Button */
+.pixel-btn-white,
+.neu-btn-white {
+  background: #ffffff !important;
+  color: var(--pixel-ink) !important;
+  font-family: var(--font-pixel), monospace;
+  letter-spacing: 0.03em;
+  backdrop-filter: none !important;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow:
+    3px 3px 0px var(--pixel-ink),
+    inset 2px 2px 0px #ffffff,
+    inset -2px -2px 0px #e2e8f0 !important;
+  transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background-color 0.12s ease !important;
+}
+
+.pixel-btn-white:hover,
+.neu-btn-white:hover {
+  background: #fef9c3 !important;
+  transform: translate(-2px, -2px) !important;
+  box-shadow:
+    5px 5px 0px var(--pixel-ink),
+    inset 2px 2px 0px #ffffff,
+    inset -2px -2px 0px #fde047 !important;
+}
+
+.pixel-btn-white:active,
+.neu-btn-white:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0px var(--pixel-ink) !important;
+}
+
+/* Pixel Pill / Tag */
+.pixel-tag,
+.neu-pill {
+  background: #fffdf7 !important;
+  backdrop-filter: none !important;
+  font-family: var(--font-pixel), monospace;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow: 2px 2px 0px var(--pixel-ink) !important;
+}
+
+/* Brand & Status Badges */
+.gradient-tiu {
+  background: var(--pixel-navy);
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 4px 4px 0px var(--pixel-ink);
+}
+
+.gradient-card {
+  background: #ffffff;
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 4px 4px 0px var(--pixel-ink);
+}
+
+.badge-verified {
+  background-color: #d1fae5;
+  color: #065f46;
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 2px 2px 0px var(--pixel-ink);
+  font-family: var(--font-pixel), monospace;
+}
+
+.badge-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 2px 2px 0px var(--pixel-ink);
+  font-family: var(--font-pixel), monospace;
+}
+
+.badge-rejected {
+  background-color: #ffe4e6;
+  color: #9f1239;
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 2px 2px 0px var(--pixel-ink);
+  font-family: var(--font-pixel), monospace;
+}
+
+/* Pixel Progress Bar (8-bit segmented feel) */
+.pixel-progress-track {
+  background: #e2e8f0;
+  border: 2px solid var(--pixel-ink);
+  box-shadow: inset 2px 2px 0px #cbd5e1;
+}
+
+.pixel-progress-fill {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--pixel-blue) 0px,
+    var(--pixel-blue) 8px,
+    #3b82f6 8px,
+    #3b82f6 12px
+  );
+}
+
+/* =========================================================
+   TELEGRAM MINI APP (TMA) — UNIFIED PIXEL DESIGN
    ========================================================= */
 [data-tma="true"] body {
-  background-color: #f7f9fc;
+  background-color: var(--pixel-paper);
   background-image:
-    radial-gradient(at 10% 4%, rgba(37, 99, 235, 0.08) 0px, transparent 46%),
-    radial-gradient(at 92% 14%, rgba(59, 130, 246, 0.06) 0px, transparent 44%),
-    linear-gradient(180deg, #fafcff 0%, #f3f6fb 100%);
+    radial-gradient(rgba(15, 23, 42, 0.12) 1.25px, transparent 1.25px),
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 20px 20px, 20px 20px, 20px 20px;
   background-attachment: fixed;
 }
 
 .tma-glass-card {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
   box-shadow:
-    0 12px 32px -12px rgba(15, 23, 42, 0.08),
-    0 2px 8px -2px rgba(37, 99, 235, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    4px 4px 0px var(--pixel-ink),
+    inset 2px 2px 0px #ffffff,
+    inset -2px -2px 0px #e2e8f0 !important;
 }
 
 .tma-chip-dark {
-  background: #0f172a;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.22);
+  background: var(--pixel-ink) !important;
+  color: #ffffff !important;
+  font-family: var(--font-pixel), monospace;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow: 3px 3px 0px var(--pixel-gold) !important;
 }
 
 .tma-chip-glass {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  backdrop-filter: blur(14px) saturate(165%);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24);
+  background: #0f172a !important;
+  color: #fef08a !important;
+  font-family: var(--font-pixel), monospace;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2px solid #ffffff !important;
+  border-radius: 0px !important;
+  box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.65) !important;
 }
 
 .tma-neu-input {
-  background: rgba(244, 247, 254, 0.82);
-  border: 1px solid rgba(219, 234, 254, 0.85);
-  box-shadow:
-    inset 3px 3px 7px rgba(37, 99, 235, 0.08),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.95);
-  transition: all 0.2s ease;
+  background: #fffdf7 !important;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow: inset 3px 3px 0px #e2e8f0 !important;
+  transition: box-shadow 0.1s steps(2), background-color 0.1s ease;
 }
 
 .tma-neu-input:focus {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(37, 99, 235, 0.55);
+  background: #ffffff !important;
+  border-color: var(--pixel-ink) !important;
   box-shadow:
-    0 0 0 3px rgba(37, 99, 235, 0.12),
-    inset 1px 1px 3px rgba(37, 99, 235, 0.05);
+    inset 3px 3px 0px #dbeafe,
+    3px 3px 0px var(--pixel-blue) !important;
 }
 
 .tma-royal-btn {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: var(--pixel-blue) !important;
+  color: #ffffff !important;
+  font-family: var(--font-pixel), monospace;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
   box-shadow:
-    0 10px 24px -4px rgba(37, 99, 235, 0.42),
-    -3px -3px 10px rgba(255, 255, 255, 0.7),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.35);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    4px 4px 0px var(--pixel-ink),
+    inset 2px 2px 0px #60a5fa,
+    inset -2px -2px 0px #1e3a8a !important;
+  transition: transform 0.08s steps(2), box-shadow 0.08s steps(2) !important;
 }
 
 .tma-royal-btn:hover {
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  box-shadow:
-    0 14px 28px -4px rgba(37, 99, 235, 0.48),
-    -4px -4px 12px rgba(255, 255, 255, 0.85),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.4);
-  transform: translateY(-1px);
+  background: #1e40af !important;
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 5px 5px 0px var(--pixel-ink) !important;
 }
 
 .tma-royal-btn:active {
-  transform: translateY(0) scale(0.99);
-  box-shadow:
-    0 4px 12px rgba(37, 99, 235, 0.35),
-    inset 2px 2px 6px rgba(15, 23, 42, 0.22);
+  transform: translate(3px, 3px) !important;
+  box-shadow: 1px 1px 0px var(--pixel-ink) !important;
 }
 
 .tma-neu-chip {
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    4px 5px 14px rgba(37, 99, 235, 0.08),
-    -4px -4px 12px rgba(255, 255, 255, 0.95),
-    inset 0 1px 1px rgba(255, 255, 255, 1);
-  transition: all 0.2s ease;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: var(--font-pixel), monospace;
+  border: 2px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
+  box-shadow: 3px 3px 0px var(--pixel-ink) !important;
+  transition: transform 0.08s steps(2), box-shadow 0.08s steps(2) !important;
 }
 
 .tma-neu-chip:hover {
-  box-shadow:
-    6px 8px 18px rgba(37, 99, 235, 0.13),
-    -4px -4px 14px rgba(255, 255, 255, 1);
-  transform: translateY(-1px);
+  background: #fef9c3 !important;
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 4px 4px 0px var(--pixel-ink) !important;
 }
 
 .tma-neu-chip:active {
-  transform: translateY(0) scale(0.985);
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0px var(--pixel-ink) !important;
 }
 
-.tma-bottom-dock {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+.tma-bottom-dock,
+.tma-fab-dock {
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2.5px solid var(--pixel-ink) !important;
+  border-radius: 0px !important;
   box-shadow:
-    0 12px 32px -4px rgba(37, 99, 235, 0.14),
-    0 -4px 18px rgba(255, 255, 255, 0.75),
-    inset 0 1.5px 1px rgba(255, 255, 255, 1);
-}
-
-/* Harmonize existing portal cards & buttons inside Mini App mode */
-[data-tma="true"] .glass-panel {
-  background: rgba(255, 255, 255, 0.76);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    8px 12px 28px rgba(37, 99, 235, 0.08),
-    -6px -6px 20px rgba(255, 255, 255, 0.95),
-    inset 0 1px 1px rgba(255, 255, 255, 1);
-}
-
-[data-tma="true"] .glass-neu-card {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    6px 8px 20px rgba(37, 99, 235, 0.075),
-    -6px -6px 18px rgba(255, 255, 255, 0.95),
-    inset 0 1px 1px rgba(255, 255, 255, 0.95);
-}
-
-[data-tma="true"] .neu-btn-primary {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  box-shadow:
-    0 8px 20px -4px rgba(37, 99, 235, 0.38),
-    -2px -2px 8px rgba(255, 255, 255, 0.75);
+    5px 5px 0px var(--pixel-ink),
+    inset 2px 2px 0px #ffffff,
+    inset -2px -2px 0px #e2e8f0 !important;
 }
 
 [data-tma="true"] .tma-hide-in-miniapp {
   display: none;
 }
 
+/* =========================================================
+   STEPPED PIXEL ANIMATIONS & MICRO-INTERACTIONS
+   ========================================================= */
+
+@keyframes pixel-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-pixel-float {
+  animation: pixel-float 1.6s steps(4) infinite;
+}
+
+@keyframes pixel-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.animate-pixel-blink {
+  animation: pixel-blink 1s steps(2) infinite;
+}
+
 @keyframes tma-wave {
   0% { transform: rotate(0deg); }
-  10% { transform: rotate(18deg); }
-  20% { transform: rotate(-10deg); }
-  30% { transform: rotate(18deg); }
-  40% { transform: rotate(-6deg); }
-  50% { transform: rotate(12deg); }
-  60% { transform: rotate(0deg); }
+  25% { transform: rotate(16deg); }
+  50% { transform: rotate(-10deg); }
+  75% { transform: rotate(14deg); }
   100% { transform: rotate(0deg); }
 }
 
 .animate-tma-wave {
   display: inline-block;
   transform-origin: 70% 70%;
-  animation: tma-wave 2.2s ease-in-out infinite;
+  animation: tma-wave 1.8s steps(4) infinite;
 }
 
 .no-scrollbar {
@@ -333,21 +434,10 @@ body {
   display: none;
 }
 
-.tma-fab-dock {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.96);
-  box-shadow:
-    0 22px 48px -8px rgba(15, 23, 42, 0.16),
-    0 8px 20px -4px rgba(37, 99, 235, 0.16),
-    inset 0 1.5px 1px rgba(255, 255, 255, 1);
-}
-
 @keyframes tma-slide-in-right {
   from {
     opacity: 0;
-    transform: translateX(48px);
+    transform: translateX(32px);
   }
   to {
     opacity: 1;
@@ -356,13 +446,13 @@ body {
 }
 
 .animate-tma-slide-right {
-  animation: tma-slide-in-right 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tma-slide-in-right 0.24s steps(5) both;
 }
 
 @keyframes tma-fade-up {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -371,61 +461,52 @@ body {
 }
 
 .animate-tma-fade-up {
-  animation: tma-fade-up 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tma-fade-up 0.26s steps(4) both;
 }
 
 @keyframes tma-notif-open {
   from {
     opacity: 0;
-    transform: translateY(-18px) scale(0.95);
+    transform: translateY(-16px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .animate-tma-notif-open {
-  animation: tma-notif-open 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tma-notif-open 0.22s steps(4) both;
 }
 
 @keyframes tma-backdrop-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .animate-tma-backdrop {
-  animation: tma-backdrop-fade 0.24s ease-out both;
+  animation: tma-backdrop-fade 0.16s steps(3) both;
 }
 
-/* Global Soft Tactile Micro-Interactions & Page Motion inside TMA */
 @keyframes tma-page-enter {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .animate-tma-page-enter {
-  animation: tma-page-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tma-page-enter 0.22s steps(4) both;
 }
 
 @keyframes tma-fab-pop {
   0% {
     opacity: 0.4;
-    transform: scale(0.7);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(1.12);
+    transform: scale(0.8);
   }
   100% {
     opacity: 1;
@@ -434,58 +515,48 @@ body {
 }
 
 .animate-tma-fab-pop {
-  animation: tma-fab-pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: tma-fab-pop 0.2s steps(3) both;
 }
 
 @keyframes tma-tap-ripple-anim {
   0% {
-    opacity: 0.38;
-    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0.6;
+    transform: translate(-50%, -50%) scale(0.4);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(2.4);
+    transform: translate(-50%, -50%) scale(2.2);
   }
 }
 
 .tma-tap-ripple {
   position: fixed;
-  width: 34px;
-  height: 34px;
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle,
-    rgba(37, 99, 235, 0.36) 0%,
-    rgba(59, 130, 246, 0.14) 55%,
-    transparent 75%
-  );
-  animation: tma-tap-ripple-anim 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  width: 24px;
+  height: 24px;
+  border-radius: 0px !important;
+  border: 2px solid var(--pixel-ink);
+  background: rgba(245, 158, 11, 0.35);
+  animation: tma-tap-ripple-anim 0.3s steps(4) forwards;
 }
 
 [data-tma="true"] button:not(:disabled),
 [data-tma="true"] a,
 [data-tma="true"] [role="button"] {
   transition-property: transform, opacity, box-shadow, background-color, border-color, color;
-  transition-duration: 220ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 100ms;
+  transition-timing-function: steps(2);
   -webkit-tap-highlight-color: transparent;
 }
 
 [data-tma="true"] button:not(:disabled):active,
 [data-tma="true"] a:active {
-  transform: scale(0.965);
-}
-
-[data-tma="true"] .tma-chip-dark,
-[data-tma="true"] .tma-chip-glass {
-  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, background-color 0.2s ease;
-}
-
-[data-tma="true"] .tma-glass-card {
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
+  transform: translate(2px, 2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-pixel-float,
+  .animate-pixel-blink,
+  .animate-tma-wave,
   .animate-tma-page-enter,
   .animate-tma-slide-right,
   .animate-tma-fade-up,

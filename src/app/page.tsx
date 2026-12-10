@@ -138,53 +138,101 @@ export default async function HomePage() {
     <div className="space-y-24 pb-20">
       
       {/* ========================================================================= */}
-      {/* 1-SAHIFA: BOSH SAHIFA HERO (OCHROQ FON, FAQAT SARLAVHA, NO BUTTONS)       */}
+      {/* 1-SAHIFA: BOSH SAHIFA HERO — MODERN PIXEL ACADEMY                         */}
       {/* ========================================================================= */}
-      <section className="relative min-h-[calc(100vh-80px)] flex items-center justify-center overflow-hidden py-20 px-4 sm:px-6 lg:px-8">
+      <section className="relative min-h-[calc(100vh-80px)] flex items-center justify-center overflow-hidden py-16 px-4 sm:px-6 lg:px-8 border-b-[4px] border-slate-950">
         {/* Universitet Binosi Rasmi (Background) */}
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105 transform transition-transform duration-1000"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: `url('/images/tiu-campus.jpg')` }}
         />
 
-        {/* Biroz ochroq, tabiiy yorug'likni ko'rsatuvchi xiralashtirilgan fon qatlami */}
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/40 via-slate-900/25 to-slate-900/45 backdrop-blur-[1px]" />
+        {/* Pixel Scanline & Contrast Overlay */}
+        <div
+          className="absolute inset-0 bg-slate-950/45"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(0deg, rgba(15,23,42,0.16) 0px, rgba(15,23,42,0.16) 2px, transparent 2px, transparent 4px)",
+          }}
+        />
 
-        {/* Glassmorphism Asosiy Hero Kartochkasi (Faqat sarlavha va qisqacha tanishtirish) */}
-        <div className="relative z-10 max-w-4xl mx-auto w-full text-center space-y-6 animate-in fade-in duration-500">
-          
-          <div className="glass-panel rounded-3xl p-8 sm:p-14 space-y-6 animate-in fade-in duration-500">
-            <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-tiu-50/90 border border-tiu-200/90 shadow-2xs">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <span className="text-xs sm:text-sm font-black tracking-wide text-tiu-950">
-                Toshkent Xalqaro Universiteti • Iqtidorlar Portali
-              </span>
+        {/* Pixel Window Hero Panel */}
+        <div className="relative z-10 max-w-4xl mx-auto w-full">
+          <div className="bg-white border-[3px] border-slate-950 shadow-[8px_8px_0px_#0f172a]">
+            {/* Retro Pixel Window Titlebar */}
+            <div className="flex items-center justify-between px-4 py-2.5 bg-tiu-950 border-b-[3px] border-slate-950 text-white">
+              <div className="flex items-center space-x-2 font-pixel text-xs sm:text-sm tracking-wider">
+                <span className="w-3 h-3 bg-amber-400 border border-slate-950 inline-block" />
+                <span>TIU_TALENTED.SYS // IQTIDORLAR PORTALI</span>
+              </div>
+              <div className="flex items-center space-x-1.5">
+                <span className="w-3 h-3 bg-emerald-400 border border-slate-950 inline-block" />
+                <span className="w-3 h-3 bg-amber-400 border border-slate-950 inline-block" />
+                <span className="w-3 h-3 bg-rose-500 border border-slate-950 inline-block" />
+              </div>
             </div>
 
-            {/* Asosiy Sarlavha */}
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.15]">
-              Kelajak Liderlari va{" "}
-              <span className="bg-gradient-to-r from-tiu-800 via-tiu-900 to-amber-600 bg-clip-text text-transparent">
-                Iqtidorlar Ekotizimi
-              </span>
-            </h1>
+            <div className="p-7 sm:p-12 text-center space-y-6">
+              <div className="inline-flex items-center space-x-2 px-4 py-1.5 bg-amber-300 border-2 border-slate-950 shadow-[3px_3px_0_#0f172a]">
+                <Sparkles className="w-4 h-4 text-slate-950" />
+                <span className="font-pixel text-xs sm:text-sm font-bold tracking-wider text-slate-950 uppercase">
+                  Toshkent Xalqaro Universiteti • Pixel Edition
+                </span>
+              </div>
 
-            {/* Tanishtirish Matni */}
-            <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed font-normal">
-              Toshkent Xalqaro Universiteti (TIU) iqtidorli talabalarini aniqlash, jamoalarga birlashtirish,
-              innovatsion loyihalar va xalqaro tanlovlarda ishtirok etishlarini tizimli qo&apos;llab-quvvatlash
-              uchun yagona raqamli platforma.
-            </p>
+              {/* Asosiy Pixel Sarlavha */}
+              <h1 className="font-pixel text-3xl sm:text-5xl lg:text-6xl font-bold text-slate-950 tracking-tight leading-[1.12]">
+                Kelajak Liderlari va{" "}
+                <span className="inline-block bg-tiu-900 text-amber-300 px-3 py-1 border-2 border-slate-950 shadow-[4px_4px_0_#0f172a] mt-2 sm:mt-0">
+                  Iqtidorlar Ekotizimi
+                </span>
+                <span className="animate-pixel-blink text-amber-500 ml-1">_</span>
+              </h1>
 
-            {/* Pastga scroll ko'rsatkichi */}
-            <div className="pt-2 flex flex-col items-center justify-center space-y-1.5 opacity-75 animate-bounce">
-              <span className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                Pastga aylantiring
-              </span>
-              <ArrowDown className="w-4 h-4 text-tiu-800" />
+              {/* Tanishtirish Matni */}
+              <p className="text-xs sm:text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed">
+                Toshkent Xalqaro Universiteti (TIU) iqtidorli talabalarini aniqlash, jamoalarga birlashtirish,
+                innovatsion loyihalar va xalqaro tanlovlarda ishtirok etishlarini qo&apos;llab-quvvatlash
+                uchun yagona raqamli platforma.
+              </p>
+
+              {/* Pixel Stat Counters */}
+              <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-xl mx-auto pt-2">
+                <div className="bg-tiu-50 border-2 border-slate-950 shadow-[3px_3px_0_#0f172a] p-3">
+                  <div className="font-pixel text-xl sm:text-2xl font-bold text-tiu-900">
+                    {totalStudents}+
+                  </div>
+                  <div className="text-[10px] font-bold uppercase text-slate-600 mt-0.5">
+                    Talabalar
+                  </div>
+                </div>
+                <div className="bg-amber-50 border-2 border-slate-950 shadow-[3px_3px_0_#0f172a] p-3">
+                  <div className="font-pixel text-xl sm:text-2xl font-bold text-amber-700">
+                    {totalTeams}
+                  </div>
+                  <div className="text-[10px] font-bold uppercase text-slate-600 mt-0.5">
+                    Jamoalar
+                  </div>
+                </div>
+                <div className="bg-emerald-50 border-2 border-slate-950 shadow-[3px_3px_0_#0f172a] p-3">
+                  <div className="font-pixel text-xl sm:text-2xl font-bold text-emerald-700">
+                    {totalGrants}
+                  </div>
+                  <div className="text-[10px] font-bold uppercase text-slate-600 mt-0.5">
+                    Faol Grantlar
+                  </div>
+                </div>
+              </div>
+
+              {/* Pastga scroll ko'rsatkichi */}
+              <div className="pt-2 flex flex-col items-center justify-center space-y-1.5 animate-pixel-float">
+                <span className="font-pixel text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                  [ PASTGA AYLANTIRING ]
+                </span>
+                <ArrowDown className="w-4 h-4 text-slate-950" />
+              </div>
             </div>
           </div>
-
         </div>
       </section>
 
