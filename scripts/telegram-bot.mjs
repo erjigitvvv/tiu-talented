@@ -22,6 +22,7 @@ const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN?.trim();
 const WEBHOOK_ENDPOINT =
   process.env.LOCAL_WEBHOOK_URL?.trim() ||
   "http://localhost:3000/api/telegram/webhook";
+const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET?.trim() || "";
 
 if (!BOT_TOKEN) {
   console.error("TELEGRAM_BOT_TOKEN topilmadi (.env.local ni tekshiring).");
@@ -84,7 +85,12 @@ async function startPolling() {
           try {
             await fetch(WEBHOOK_ENDPOINT, {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                ...(WEBHOOK_SECRET
+                  ? { "x-telegram-bot-api-secret-token": WEBHOOK_SECRET }
+                  : {}),
+              },
               body: JSON.stringify(update),
             });
           } catch (err) {

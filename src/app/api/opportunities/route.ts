@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { broadcastNewOpportunityNotification } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   try {
@@ -58,6 +59,14 @@ export async function POST(request: Request) {
         status: "OPEN",
       },
     });
+
+    // Notify students via in-app 3s push + Telegram Bot (non-blocking)
+    broadcastNewOpportunityNotification({
+      opportunityId: opportunity.id,
+      title: opportunity.title,
+      type: opportunity.type,
+      award: opportunity.award,
+    }).catch(() => {});
 
     return NextResponse.json({ success: true, opportunity });
   } catch (error) {

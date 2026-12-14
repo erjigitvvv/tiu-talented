@@ -81,3 +81,31 @@ export function validateEmailOptional(email?: string | null): EmailValidationRes
     cleanEmail: trimmed.toLowerCase(),
   };
 }
+
+/**
+ * Validates required TIU Hero-Study corporate email (@tiumail.uz).
+ */
+export function validateTiuMail(email?: string | null): EmailValidationResult {
+  const trimmed = (email ?? "").trim().toLowerCase();
+  if (!trimmed) {
+    return {
+      valid: false,
+      cleanEmail: null,
+      error: "Hero-Study elektron pochta manzilini (misol@tiumail.uz) kiritish majburiy",
+    };
+  }
+
+  const tiuMailRegex = /^[a-z0-9._%+-]+@tiumail\.uz$/;
+  if (!tiuMailRegex.test(trimmed)) {
+    return {
+      valid: false,
+      cleanEmail: null,
+      error: "Faqat Hero-Study pochta manzili (@tiumail.uz) qabul qilinadi (masalan: misol@tiumail.uz)",
+    };
+  }
+
+  return {
+    valid: true,
+    cleanEmail: trimmed,
+  };
+}

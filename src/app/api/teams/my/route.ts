@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { evaluateTeamPermissions } from "@/lib/team-permissions";
+import { parseJoinPayload } from "@/lib/team-join-utils";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,16 @@ export async function GET() {
                     faculty: true,
                     dekanat: true,
                     specialty: true,
+                    gpa: true,
+                    telegram: true,
                     totalPoints: true,
+                  },
+                },
+                _count: {
+                  select: {
+                    achievements: { where: { status: "APPROVED" } },
+                    teamMembers: { where: { status: "ACCEPTED" } },
+                    ledTeams: true,
                   },
                 },
               },
@@ -111,20 +121,33 @@ export async function GET() {
         const pendingRequests = permissions.canManageRequests
           ? team.members
               .filter((m) => m.status === "PENDING")
-              .map((m) => ({
-                id: m.id,
-                userId: m.userId,
-                role: m.role,
-                status: m.status,
-                joinNote: m.joinNote || null,
-                joinedAt: m.joinedAt.toISOString(),
-                fullName: m.user.profile?.fullName || "Talaba",
-                avatarUrl: m.user.profile?.avatarUrl || null,
-                groupName: m.user.profile?.groupName || "",
-                faculty:
-                  m.user.profile?.dekanat || m.user.profile?.faculty || "",
-                totalPoints: m.user.profile?.totalPoints ?? 0,
-              }))
+              .map((m) => {
+                const parsed = parseJoinPayload(m.joinNote);
+                const otherTeamsCount = Math.max(
+                  m.user._count?.teamMembers ?? 0,
+                  m.user._count?.ledTeams ?? 0
+                );
+                return {
+                  id: m.id,
+                  userId: m.userId,
+                  role: m.role,
+                  status: m.status,
+                  joinNote: parsed.motivation || null,
+                  portfolioUrl: parsed.portfolioUrl || null,
+                  joinedAt: m.joinedAt.toISOString(),
+                  fullName: m.user.profile?.fullName || "Talaba",
+                  avatarUrl: m.user.profile?.avatarUrl || null,
+                  groupName: m.user.profile?.groupName || "",
+                  faculty:
+                    m.user.profile?.dekanat || m.user.profile?.faculty || "",
+                  gpa: m.user.profile?.gpa ?? 0,
+                  telegram: m.user.profile?.telegram || null,
+                  approvedAchievementsCount:
+                    m.user._count?.achievements ?? 0,
+                  activeTeamsCount: otherTeamsCount,
+                  totalPoints: m.user.profile?.totalPoints ?? 0,
+                };
+              })
           : [];
 
         const myMemberRecord = team.members.find((m) => m.userId === user.id);

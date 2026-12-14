@@ -35,6 +35,22 @@ export async function PUT(request: Request) {
     const computedFullName =
       fullName || (firstName && lastName ? `${firstName.trim()} ${lastName.trim()}` : undefined);
 
+    const isAdmin = user.role === "DEPT_ADMIN" || user.role === "SUPER_ADMIN";
+    const parsedCourseYear =
+      courseYear !== undefined ? parseInt(String(courseYear), 10) : NaN;
+    const validCourseYear =
+      !Number.isNaN(parsedCourseYear) &&
+      parsedCourseYear >= 1 &&
+      parsedCourseYear <= 6
+        ? parsedCourseYear
+        : undefined;
+
+    const parsedGpa = gpa !== undefined ? parseFloat(String(gpa)) : NaN;
+    const validGpa =
+      isAdmin && !Number.isNaN(parsedGpa) && parsedGpa >= 0 && parsedGpa <= 5.0
+        ? Math.round(parsedGpa * 100) / 100
+        : undefined;
+
     const updatedProfile = await prisma.profile.update({
       where: { userId: user.id },
       data: {
@@ -45,8 +61,8 @@ export async function PUT(request: Request) {
         ...(faculty && !dekanat ? { faculty: faculty.trim(), dekanat: faculty.trim() } : {}),
         ...(specialty ? { specialty: specialty.trim() } : {}),
         ...(groupName ? { groupName: groupName.trim() } : {}),
-        ...(courseYear ? { courseYear: parseInt(courseYear, 10) } : {}),
-        ...(gpa !== undefined ? { gpa: parseFloat(gpa) || 0.0 } : {}),
+        ...(validCourseYear !== undefined ? { courseYear: validCourseYear } : {}),
+        ...(validGpa !== undefined ? { gpa: validGpa } : {}),
         ...(phone !== undefined ? { phone: phone ? phone.trim() : null } : {}),
         ...(bio !== undefined ? { bio: bio ? bio.trim() : null } : {}),
         ...(avatarUrl !== undefined ? { avatarUrl: avatarUrl ? avatarUrl.trim() : null } : {}),

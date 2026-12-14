@@ -2,6 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { sendUserPushNotification } from "@/lib/notifications";
+import { sanitizeHybridRoleInput } from "@/lib/team-roles";
+import {
+  encodeJoinPayload,
+  getCooldownRemainingDays,
+  MAX_ACTIVE_TEAMS_PER_STUDENT,
+  parseJoinPayload,
+  REJECTION_COOLDOWN_DAYS,
+} from "@/lib/team-join-utils";
 
 export async function POST(
   request: Request,
@@ -24,18 +32,44 @@ export async function POST(
     }
 
     const body = await request.json().catch(() => ({}));
-    const role = typeof body.role === "string" && body.role.trim() ? body.role.trim() : "MEMBER";
-    const joinNote = typeof body.joinNote === "string" ? body.joinNote.trim() : "";
+    const role = sanitizeHybridRoleInput(body.role) || "MEMBER";
+    const motivation =
+      typeof body.joinNote === "string"
+        ? body.joinNote.trim()
+        : typeof body.motivation === "string"
+        ? body.motivation.trim()
+        : "";
+    const portfolioUrlRaw =
+      typeof body.portfolioUrl === "string" ? body.portfolioUrl.trim() : "";
 
-    const [team, studentProfile] = await Promise.all([
-      prisma.team.findUnique({
-        where: { id: params.id },
-      }),
-      prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { fullName: true, groupName: true },
-      }),
-    ]);
+    if (motivation.length < 5) {
+      return NextResponse.json(
+        {
+          error:
+            "Iltimos, «Jamoaga qanday amaliy foyda bera olasiz?» savoliga qisqacha (kamida 1 jumla) javob yozing.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const [team, studentProfile, acceptedMemberships, ledTeams] =
+      await Promise.all([
+        prisma.team.findUnique({
+          where: { id: params.id },
+        }),
+        prisma.profile.findUnique({
+          where: { userId: user.id },
+          select: { fullName: true, groupName: true },
+        }),
+        prisma.teamMember.findMany({
+          where: { userId: user.id, status: "ACCEPTED" },
+          select: { teamId: true },
+        }),
+        prisma.team.findMany({
+          where: { leaderId: user.id },
+          select: { id: true },
+        }),
+      ]);
 
     if (!team) {
       return NextResponse.json({ error: "Jamoa topilmadi" }, { status: 404 });
@@ -48,7 +82,25 @@ export async function POST(
       );
     }
 
-    // Check existing membership
+    // Rule 1: Max 3 active teams per student
+    const activeTeamIds = new Set<string>([
+      ...acceptedMemberships.map((m) => m.teamId),
+      ...ledTeams.map((t) => t.id),
+    ]);
+
+    if (
+      !activeTeamIds.has(params.id) &&
+      activeTeamIds.size >= MAX_ACTIVE_TEAMS_PER_STUDENT
+    ) {
+      return NextResponse.json(
+        {
+          error: `Bir talaba bir vaqtning o'zida ko'pi bilan ${MAX_ACTIVE_TEAMS_PER_STUDENT} ta jamoada faol bo'lishi mumkin.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Check existing membership & Rule 2: 7-day cooldown after rejection
     const existing = await prisma.teamMember.findUnique({
       where: {
         teamId_userId: {
@@ -56,6 +108,13 @@ export async function POST(
           userId: user.id,
         },
       },
+    });
+
+    const encodedJoinNote = encodeJoinPayload({
+      motivation,
+      portfolioUrl: portfolioUrlRaw || null,
+      rejectReason: null,
+      rejectedAt: null,
     });
 
     let membership;
@@ -73,13 +132,29 @@ export async function POST(
           { status: 400 }
         );
       }
-      // If previously REJECTED, allow re-applying by setting back to PENDING
+      if (existing.status === "REJECTED") {
+        const parsedPrev = parseJoinPayload(existing.joinNote);
+        const daysLeft = getCooldownRemainingDays(
+          parsedPrev.rejectedAt,
+          existing.joinedAt
+        );
+        if (daysLeft > 0) {
+          return NextResponse.json(
+            {
+              error: `Ushbu jamoaga qayta ariza topshirish uchun yana ${daysLeft} kun kutishingiz kerak (${REJECTION_COOLDOWN_DAYS} kunlik tanaffus).`,
+              cooldownDaysLeft: daysLeft,
+            },
+            { status: 429 }
+          );
+        }
+      }
+
       membership = await prisma.teamMember.update({
         where: { id: existing.id },
         data: {
           role,
           status: "PENDING",
-          joinNote: joinNote || null,
+          joinNote: encodedJoinNote,
           joinedAt: new Date(),
         },
       });
@@ -90,7 +165,7 @@ export async function POST(
           userId: user.id,
           role,
           status: "PENDING",
-          joinNote: joinNote || null,
+          joinNote: encodedJoinNote,
         },
       });
     }
@@ -105,7 +180,7 @@ export async function POST(
       userId: team.leaderId,
       type: "TEAM_JOIN_REQUEST",
       title: "Yangi jamoaga qo'shilish so'rovi!",
-      message: `${studentName}${groupSuffix} «${team.name}» jamoasiga qo'shilish so'rovini yubordi. Profilini ko'rib tasdiqlashingiz yoki rad etishingiz mumkin.`,
+      message: `${studentName}${groupSuffix} «${team.name}» jamoasiga qo'shilish so'rovini yubordi.`,
       link: "/tma/settings?view=team",
     });
 

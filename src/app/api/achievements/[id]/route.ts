@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { sendUserPushNotification } from "@/lib/notifications";
 
 export async function PATCH(
   request: Request,
@@ -60,6 +61,28 @@ export async function PATCH(
       where: { userId: achievement.userId },
       data: { totalPoints },
     });
+
+    // 4. Smart Push + Telegram Bot Notification
+    const feedbackNote = adminFeedback?.trim()
+      ? ` Izoh: «${adminFeedback.trim()}».`
+      : "";
+    if (action === "APPROVED") {
+      await sendUserPushNotification({
+        userId: achievement.userId,
+        type: "ACHIEVEMENT_APPROVED",
+        title: `Yutuq tasdiqlandi! +${pointsNum} TIU-Coin`,
+        message: `«${achievement.title}» yutug'ingiz tasdiqlandi va sizga +${pointsNum} ball (+${pointsNum} TIU-Coin) qo'shildi.${feedbackNote}`,
+        link: "/tma/home",
+      });
+    } else {
+      await sendUserPushNotification({
+        userId: achievement.userId,
+        type: "ACHIEVEMENT_REJECTED",
+        title: "Yutuq rad etildi",
+        message: `«${achievement.title}» yutug'ingiz tekshiruvdan o'tmadi.${feedbackNote}`,
+        link: "/dashboard/student/achievements",
+      });
+    }
 
     return NextResponse.json({ success: true, achievement: updated, totalPoints });
   } catch (error) {

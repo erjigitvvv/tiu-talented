@@ -15,7 +15,6 @@ import {
   Clock,
 } from "lucide-react";
 import ApplyClientSection from "./ApplyClientSection";
-import OpportunityInteractiveQA from "./OpportunityInteractiveQA";
 
 export const dynamic = "force-dynamic";
 
@@ -170,7 +169,7 @@ export default async function OpportunityDetailPage({ params }: OpportunityDetai
             </div>
           )}
 
-          {/* Ariza Topshirish / Qatnashish Bloki */}
+          {/* Topshirish Bloki */}
           <div className="pt-4 border-t border-slate-100">
             <ApplyClientSection
               opportunityId={opportunity.id}
@@ -181,13 +180,6 @@ export default async function OpportunityDetailPage({ params }: OpportunityDetai
           </div>
         </div>
       </div>
-
-      {/* 2. Izohlar va Savollar Bloki (Q&A) */}
-      <OpportunityInteractiveQA
-        opportunityId={opportunity.id}
-        initialComments={opportunity.comments as any}
-        initialLikes={opportunity.likesCount}
-      />
     </div>
   );
 }

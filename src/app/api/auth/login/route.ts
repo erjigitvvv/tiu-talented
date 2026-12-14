@@ -7,36 +7,52 @@ import {
   TokenPayload,
   getAuthCookieOptions,
 } from "@/lib/auth";
-import { normalizePhone } from "@/lib/validation";
+import { normalizePhone, validateTiuMail } from "@/lib/validation";
 import { verifyTelegramInitData } from "@/lib/telegram";
 
 export async function POST(request: Request) {
   try {
-    const { login, password, email, telegramInitData } = await request.json();
-    const identifier = (login || email || "").trim();
+    const { login, password, email, telegramInitData, strictTiuMail } = await request.json();
+    const identifier = (email || login || "").trim();
 
     if (!identifier || !password) {
       return NextResponse.json(
-        { error: "Login (email, telefon yoki ID) va parolni kiriting" },
+        { error: "Hero-Study email (misol@tiumail.uz) va parolni kiriting" },
         { status: 400 }
       );
     }
 
     const cleanIdentifier = identifier.toLowerCase();
+
+    if (strictTiuMail) {
+      const emailCheck = validateTiuMail(cleanIdentifier);
+      if (!emailCheck.valid) {
+        return NextResponse.json(
+          { error: emailCheck.error },
+          { status: 400 }
+        );
+      }
+    }
+
     const normalizedPhone = normalizePhone(identifier);
 
-    // Qidiruv: email, telefon (asl va normallashtirilgan) yoki studentId bo'yicha
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: cleanIdentifier },
-          { phone: identifier },
-          ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
-          { studentId: identifier.toUpperCase() },
-        ],
-      },
-      include: { profile: true },
-    });
+    // Agar strictTiuMail yoqilgan bo'lsa faqat @tiumail.uz bo'yicha qidirish
+    const user = strictTiuMail
+      ? await prisma.user.findUnique({
+          where: { email: cleanIdentifier },
+          include: { profile: true },
+        })
+      : await prisma.user.findFirst({
+          where: {
+            OR: [
+              { email: cleanIdentifier },
+              { phone: identifier },
+              ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
+              { studentId: identifier.toUpperCase() },
+            ],
+          },
+          include: { profile: true },
+        });
 
     if (!user) {
       return NextResponse.json(
@@ -93,6 +109,7 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json({
       success: true,
+      sessionToken: token,
       user: {
         id: user.id,
         email: user.email,

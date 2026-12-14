@@ -3,7 +3,11 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
-const JWT_SECRET = process.env.JWT_SECRET || "tiu-talented-super-secret-key-2026-development";
+const RAW_JWT_SECRET = process.env.JWT_SECRET?.trim();
+if (process.env.NODE_ENV === "production" && !RAW_JWT_SECRET) {
+  throw new Error("CRITICAL: JWT_SECRET environment variable must be set in production.");
+}
+const JWT_SECRET = RAW_JWT_SECRET || "tiu-talented-super-secret-key-2026-development";
 export const COOKIE_NAME = "tiu_auth_token";
 
 export function getAuthCookieOptions(request: Request) {
@@ -13,7 +17,7 @@ export function getAuthCookieOptions(request: Request) {
     httpOnly: true,
     secure: isHttps,
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: 60 * 60 * 24 * 30,
     sameSite: (isHttps ? "none" : "lax") as "none" | "lax",
   };
 }
@@ -35,7 +39,7 @@ export function comparePassword(password: string, hash: string): Promise<boolean
 }
 
 export function signToken(payload: TokenPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: "30d" });
 }
 
 export function verifyToken(token: string): TokenPayload | null {

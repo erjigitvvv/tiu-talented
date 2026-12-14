@@ -1,0 +1,52 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tiu-talented-web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3001}:3000"
+    env_file:
+      - .env.docker
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "file:/app/data/dev.db"
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+    volumes:
+      - tiu_db_data:/app/data
+    networks:
+      - tiu-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tiu-talented-bot
+    restart: unless-stopped
+    entrypoint: ["node", "scripts/telegram-bot.mjs"]
+    env_file:
+      - .env.docker
+    environment:
+      NODE_ENV: production
+      LOCAL_WEBHOOK_URL: "http://web:3000/api/telegram/webhook"
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - tiu-net
+
+volumes:
+  tiu_db_data:
+    driver: local
+
+networks:
+  tiu-net:
+    driver: bridge

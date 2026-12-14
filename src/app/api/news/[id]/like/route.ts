@@ -1,22 +1,65 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(
-  request: Request,
+  _request: Request,
   { params }: { params: { id: string } }
 ) {
   try {
-    const updated = await prisma.newsEvent.update({
-      where: { id: params.id },
-      data: {
-        likesCount: {
-          increment: 1,
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Like bosish uchun tizimga kiring" },
+        { status: 401 }
+      );
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.userLike.findUnique({
+        where: {
+          userId_targetType_targetId: {
+            userId: user.id,
+            targetType: "NEWS",
+            targetId: params.id,
+          },
         },
-      },
+      });
+
+      if (existing) {
+        await tx.userLike.delete({ where: { id: existing.id } });
+        const current = await tx.newsEvent.findUnique({
+          where: { id: params.id },
+          select: { likesCount: true },
+        });
+        const nextCount = Math.max(0, (current?.likesCount ?? 1) - 1);
+        const updated = await tx.newsEvent.update({
+          where: { id: params.id },
+          data: { likesCount: nextCount },
+        });
+        return { liked: false, likesCount: updated.likesCount };
+      }
+
+      await tx.userLike.create({
+        data: {
+          userId: user.id,
+          targetType: "NEWS",
+          targetId: params.id,
+        },
+      });
+      const updated = await tx.newsEvent.update({
+        where: { id: params.id },
+        data: { likesCount: { increment: 1 } },
+      });
+      return { liked: true, likesCount: updated.likesCount };
     });
 
-    return NextResponse.json({ success: true, likesCount: updated.likesCount });
+    return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    return NextResponse.json({ error: "Like bosishda xatolik" }, { status: 500 });
+    console.error("News like error:", error);
+    return NextResponse.json(
+      { error: "Like bosishda xatolik" },
+      { status: 500 }
+    );
   }
 }

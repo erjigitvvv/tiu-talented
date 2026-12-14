@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { evaluateGamification } from "@/lib/gamification";
+import TierBadgeIcon, { InlineTierMedallion } from "@/components/TierBadgeIcon";
 import {
   AlertCircle,
   ArrowLeft,
@@ -15,6 +17,7 @@ import {
   ExternalLink,
   Heart,
   ImagePlus,
+  Medal,
   Pencil,
   Phone,
   ShieldCheck,
@@ -142,9 +145,10 @@ export default function TmaStudentProfileClient({
     : student.achievements.slice(0, 3);
 
   const interestTags = (student.interests || "")
-    .split(",")
+    .split(/[,·•]/)
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, 4);
 
   const skillTags = (student.skills || "")
     .split(",")
@@ -155,6 +159,20 @@ export default function TmaStudentProfileClient({
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+
+  const studentGamification = evaluateGamification({
+    totalPoints: student.totalPoints,
+    gpa: student.gpa,
+    approvedAchievementsCount: student.achievements.length,
+    applicationsCount: 0,
+    acceptedApplicationsCount: 0,
+    activeTeamsCount: student.teams.length,
+    hasAvatar: Boolean(student.avatarUrl),
+    hasBioOrHeadline: Boolean(student.bio || student.headline),
+    hasSkillsOrInterests: Boolean(student.skills || student.interests),
+    hasTelegram: Boolean(student.phone),
+  });
+  const unlockedMedals = studentGamification.medals.filter((m) => m.unlocked);
 
   const saveBanner = async (nextUrl: string | null) => {
     setBannerError("");
@@ -263,25 +281,6 @@ export default function TmaStudentProfileClient({
               <Pencil className="w-4 h-4" />
             </button>
           )}
-
-          {/* Glassmorphism Faculty Badge inside Banner Bottom-Right */}
-          <div
-            style={{
-              background: "rgba(255, 255, 255, 0.2)",
-              backdropFilter: "blur(10px)",
-              WebkitBackdropFilter: "blur(10px)",
-            }}
-            className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl border border-white/25 flex items-center space-x-1.5 max-w-[66%] shadow-sm"
-          >
-            <img
-              src="/images/tiu-logo.png"
-              alt="TIU"
-              className="w-4 h-4 object-contain flex-shrink-0 brightness-0 invert"
-            />
-            <span className="text-[10.5px] font-bold text-white truncate drop-shadow-xs">
-              {student.faculty}
-            </span>
-          </div>
         </div>
 
         {/* Overlapping Avatar Left + Optional Edit Pencil Right */}
@@ -315,15 +314,12 @@ export default function TmaStudentProfileClient({
 
           {/* Left-Aligned LinkedIn-Style Identity Stack */}
           <div className="mt-3.5 space-y-1.5 text-left">
-            {/* Line 1: Clean Sans-Serif Full Name + ShieldCheck + Group Badge */}
+            {/* Line 1: Full Name + Font-Sized 3D Tier Medallion + Group Badge */}
             <div className="flex flex-wrap items-center gap-1.5">
               <h1 className="font-sans text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                 {student.fullName}
               </h1>
-              <ShieldCheck
-                className="w-5 h-5 text-emerald-600 flex-shrink-0"
-                aria-label="Tasdiqlangan"
-              />
+              <InlineTierMedallion tier={studentGamification.tier} size={27} />
               <span className="tma-chip-dark px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold">
                 {student.groupName}
               </span>
@@ -461,25 +457,55 @@ export default function TmaStudentProfileClient({
         </section>
       )}
 
+      {/* 2.5. Unvon & Raqamli Medallar */}
+      <section className="tma-glass-card rounded-[26px] p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <TierBadgeIcon tier={studentGamification.tier} size={54} />
+            <div className="min-w-0">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Talaba unvoni
+              </div>
+              <div className="text-sm font-black text-slate-900 truncate">
+                {studentGamification.tier.name}
+              </div>
+            </div>
+          </div>
+          <span
+            className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold flex-shrink-0 ${studentGamification.tier.badgeClass}`}
+          >
+            {unlockedMedals.length}/{studentGamification.medals.length} medal
+          </span>
+        </div>
+
+        {unlockedMedals.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
+            {unlockedMedals.map((m) => (
+              <span
+                key={m.id}
+                title={m.shortDesc}
+                className="px-2.5 py-1 rounded-full bg-blue-50 text-[#1D4ED8] border border-blue-200 text-[11px] font-extrabold inline-flex items-center gap-1"
+              >
+                <Award className="w-3 h-3" />
+                <span>{m.title}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* 3. Unified Qiziqishlar & Skillar Card (Merged to Reduce Scroll & Whitespace) */}
       {(interestTags.length > 0 || skillTags.length > 0) && (
         <section className="tma-glass-card rounded-[26px] p-4 sm:p-5 space-y-3.5">
           {interestTags.length > 0 && (
-            <div className="space-y-2.5">
+            <div className="space-y-1.5">
               <h2 className="font-sans text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center space-x-1.5">
                 <Heart className="w-3.5 h-3.5 text-[#2563EB]" />
                 <span>Qiziqishlar</span>
               </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {interestTags.map((tag, i) => (
-                  <span
-                    key={i}
-                    className="tma-chip-dark px-3 py-1 rounded-full text-[11.5px] font-bold"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
+              <p className="text-xs sm:text-[13px] font-bold text-slate-800 leading-relaxed line-clamp-2">
+                {interestTags.join(" · ")}
+              </p>
             </div>
           )}
 
@@ -824,20 +850,6 @@ export default function TmaStudentProfileClient({
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Custom URL */}
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Rasm Havolasi (URL)
-              </label>
-              <input
-                type="url"
-                value={customBannerUrl}
-                onChange={(e) => setCustomBannerUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
-                className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 focus:outline-none"
-              />
             </div>
 
             {/* Local File Upload */}

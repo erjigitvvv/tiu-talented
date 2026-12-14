@@ -10,7 +10,7 @@ import {
 import {
   normalizePhone,
   validatePassword,
-  validateEmailOptional,
+  validateTiuMail,
 } from "@/lib/validation";
 import { verifyTelegramInitData } from "@/lib/telegram";
 
@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       phone,
       email,
       password,
+      confirmPassword,
       telegramInitData,
     } = await request.json();
 
@@ -30,9 +31,16 @@ export async function POST(request: Request) {
     const rawPhone = typeof phone === "string" ? phone.trim() : "";
     const rawPassword = typeof password === "string" ? password : "";
 
-    if (!cleanFirstName || !cleanLastName || !rawPhone || !rawPassword) {
+    if (!cleanFirstName || !cleanLastName || !rawPhone || !rawPassword || !email) {
       return NextResponse.json(
-        { error: "Ism, familiya, telefon raqam va parolni kiritish majburiy" },
+        { error: "Ism, familiya, telefon raqam, Hero-Study email va parolni kiritish majburiy" },
+        { status: 400 }
+      );
+    }
+
+    if (typeof confirmPassword === "string" && confirmPassword !== rawPassword) {
+      return NextResponse.json(
+        { error: "Kiritilgan parollar bir-biriga mos kelmadi" },
         { status: 400 }
       );
     }
@@ -45,7 +53,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const emailCheck = validateEmailOptional(email);
+    const emailCheck = validateTiuMail(email);
     if (!emailCheck.valid) {
       return NextResponse.json(
         { error: emailCheck.error },
@@ -139,6 +147,7 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json({
       success: true,
+      sessionToken: token,
       user: {
         id: user.id,
         phone: user.phone,

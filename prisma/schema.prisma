@@ -1,6 +1,6 @@
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
@@ -28,6 +28,9 @@ model User {
   portfolioOpportunities StudentPortfolioOpportunity[]
   teamAnnouncements      TeamAnnouncement[]
   notifications          Notification[]
+  perkRedemptions        PerkRedemption[]
+  likes                  UserLike[]
+  coinTransactions       CoinTransaction[]
 }
 
 model Profile {
@@ -305,4 +308,50 @@ model Notification {
   link      String?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([userId, isRead, createdAt])
+}
+
+model PerkRedemption {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  perkId        String
+  perkTitle     String
+  costCoins     Int
+  voucherCode   String    @unique
+  status        String    @default("ISSUED") // "ISSUED" | "FULFILLED" | "CANCELLED"
+  fulfilledById String?
+  fulfilledAt   DateTime?
+  adminNote     String?
+  redeemedAt    DateTime  @default(now())
+
+  @@index([userId, redeemedAt])
+  @@index([perkId])
+  @@index([status])
+}
+
+model UserLike {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType String   // "NEWS" | "OPPORTUNITY" | "TEAM_ACHIEVEMENT"
+  targetId   String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, targetType, targetId])
+  @@index([targetType, targetId])
+}
+
+model CoinTransaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount      Int      // + for bonus/earned, - for spend
+  type        String   // "PERK_REDEEM" | "STREAK_CHECKIN" | "ADMIN_ADJUST" | "REFUND"
+  description String
+  refId       String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

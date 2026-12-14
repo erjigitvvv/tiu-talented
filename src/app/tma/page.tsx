@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Circle,
@@ -12,96 +13,191 @@ import {
   Lock,
   Mail,
   Phone,
+  ShieldCheck,
   User,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { useTelegram } from "@/components/telegram/TelegramProvider";
-import { validateEmailOptional, validatePassword } from "@/lib/validation";
+import { validatePassword, validateTiuMail } from "@/lib/validation";
 
 type AuthMode = "welcome" | "login" | "register";
 const WELCOME_SEEN_KEY = "tiu_tma_seen_welcome";
+const LOGGED_OUT_KEY = "tiu_tma_logged_out";
+const SESSION_TOKEN_KEY = "tiu_tma_session_token";
 
 export default function TmaAuthPage() {
   const router = useRouter();
   const { isTelegram, isReady, initData, tgUser } = useTelegram();
 
   const [checking, setChecking] = useState(true);
-  const [mode, setMode] = useState<AuthMode>("welcome");
+  const [loadProgress, setLoadProgress] = useState(18);
+  const [loadStage, setLoadStage] = useState("Tizim ishga tushmoqda...");
+  const [mode, setMode] = useState<AuthMode>("register");
   const [muted, setMuted] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Login state
-  const [loginIdentifier, setLoginIdentifier] = useState("");
+  // Login state (faqat Hero-Study @tiumail.uz + parol)
+  const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPass, setShowLoginPass] = useState(false);
 
-  // Register state
+  // Register state (Ism, Familiya ketma-ket, majburiy @tiumail.uz, parol va qayta kiritish)
   const [regForm, setRegForm] = useState({
     firstName: "",
     lastName: "",
     phone: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
   const [showRegPass, setShowRegPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [regEmailFocused, setRegEmailFocused] = useState(false);
+
+  const regEmailTrimmed = regForm.email.trim();
+  const regEmailCheck = validateTiuMail(regEmailTrimmed);
+  const showRegEmailNotice = regEmailFocused || regEmailTrimmed.length > 0;
+  const regEmailHasOtherDomain =
+    regEmailTrimmed.includes("@") && !regEmailTrimmed.toLowerCase().endsWith("@tiumail.uz");
 
   const passwordCheck = validatePassword(regForm.password);
+  const passwordsMatch =
+    regForm.confirmPassword.length > 0 && regForm.password === regForm.confirmPassword;
   const passwordRules = [
     { met: passwordCheck.hasMinLength, label: "Kamida 6 ta belgi" },
     { met: passwordCheck.hasUppercase, label: "Kamida 1 ta katta harf (A–Z)" },
   ];
 
-  // Startup check: existing session OR Telegram initData auto-login
+  // Dynamic startup check: active cookie -> localStorage token restore -> Telegram initData auto-login
   useEffect(() => {
     if (!isReady) return;
     let cancelled = false;
 
+    const persistSessionToken = (token?: string) => {
+      try {
+        localStorage.removeItem(LOGGED_OUT_KEY);
+        sessionStorage.removeItem(LOGGED_OUT_KEY);
+        sessionStorage.setItem("tiu_tma_mode", "1");
+        if (token) {
+          localStorage.setItem(SESSION_TOKEN_KEY, token);
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+    };
+
     const runStartupCheck = async () => {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
-      try {
-        const meRes = await fetch("/api/auth/me", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        const meData = await meRes.json();
-        if (cancelled) return;
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      const startedAt = Date.now();
 
-        if (meData?.user) {
-          router.replace("/tma/home");
-          return;
+      const waitMinSplash = async () => {
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < 650) {
+          await new Promise((r) => setTimeout(r, 650 - elapsed));
         }
+      };
 
+      try {
         let loggedOutFlag = false;
+        let savedToken = "";
         try {
-          loggedOutFlag = sessionStorage.getItem("tiu_tma_logged_out") === "1";
+          loggedOutFlag =
+            localStorage.getItem(LOGGED_OUT_KEY) === "1" ||
+            sessionStorage.getItem(LOGGED_OUT_KEY) === "1";
+          savedToken = localStorage.getItem(SESSION_TOKEN_KEY) || "";
         } catch {
           loggedOutFlag = false;
         }
 
-        if (isTelegram && initData && !loggedOutFlag) {
-          const tgRes = await fetch("/api/auth/telegram", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ initData }),
+        if (!cancelled) {
+          setLoadProgress(38);
+          setLoadStage("Sessiya tekshirilmoqda...");
+        }
+
+        // 1. Check active HttpOnly cookie session
+        if (!loggedOutFlag) {
+          const meRes = await fetch("/api/auth/me", {
             signal: controller.signal,
+            cache: "no-store",
           });
-          const tgData = await tgRes.json();
+          const meData = await meRes.json();
           if (cancelled) return;
 
-          if (tgData?.authenticated && tgData?.user) {
-            router.replace("/tma/home");
+          if (meData?.user) {
+            setLoadProgress(100);
+            setLoadStage("Xush kelibsiz!");
+            await waitMinSplash();
+            if (!cancelled) {
+              router.replace("/tma/home");
+            }
             return;
           }
 
-          if (tgData?.telegramUser) {
-            setRegForm((prev) => ({
-              ...prev,
-              firstName: prev.firstName || tgData.telegramUser.firstName || "",
-              lastName: prev.lastName || tgData.telegramUser.lastName || "",
-            }));
+          // 2. Restore persistent session from localStorage token (if mobile WebView cleared cookie)
+          if (savedToken) {
+            setLoadProgress(68);
+            setLoadStage("Hisobingiz tiklanmoqda...");
+            const restoreRes = await fetch("/api/auth/restore", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token: savedToken }),
+              signal: controller.signal,
+            });
+            const restoreData = await restoreRes.json();
+            if (cancelled) return;
+
+            if (restoreData?.authenticated && restoreData?.user) {
+              persistSessionToken(restoreData.sessionToken);
+              setLoadProgress(100);
+              setLoadStage("Xush kelibsiz!");
+              await waitMinSplash();
+              if (!cancelled) {
+                router.replace("/tma/home");
+              }
+              return;
+            } else {
+              try {
+                localStorage.removeItem(SESSION_TOKEN_KEY);
+              } catch {
+                // Ignore
+              }
+            }
+          }
+
+          // 3. Telegram initData auto-login for linked accounts
+          if (isTelegram && initData) {
+            setLoadProgress(82);
+            setLoadStage("Telegram hisobi aniqlanmoqda...");
+            const tgRes = await fetch("/api/auth/telegram", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ initData }),
+              signal: controller.signal,
+            });
+            const tgData = await tgRes.json();
+            if (cancelled) return;
+
+            if (tgData?.authenticated && tgData?.user) {
+              persistSessionToken(tgData.sessionToken);
+              setLoadProgress(100);
+              setLoadStage("Xush kelibsiz!");
+              await waitMinSplash();
+              if (!cancelled) {
+                router.replace("/tma/home");
+              }
+              return;
+            }
+
+            if (tgData?.telegramUser) {
+              setRegForm((prev) => ({
+                ...prev,
+                firstName: prev.firstName || tgData.telegramUser.firstName || "",
+                lastName: prev.lastName || tgData.telegramUser.lastName || "",
+              }));
+            }
           }
         } else if (tgUser) {
           setRegForm((prev) => ({
@@ -109,6 +205,12 @@ export default function TmaAuthPage() {
             firstName: prev.firstName || tgUser.first_name || "",
             lastName: prev.lastName || tgUser.last_name || "",
           }));
+        }
+
+        if (!cancelled) {
+          setLoadProgress(100);
+          setLoadStage("Tayyor!");
+          await waitMinSplash();
         }
       } catch {
         // Fallback cleanly to welcome/login panel
@@ -121,7 +223,7 @@ export default function TmaAuthPage() {
           } catch {
             seenWelcome = false;
           }
-          setMode(seenWelcome ? "login" : "welcome");
+          setMode(seenWelcome ? "login" : "register");
           setChecking(false);
         }
       }
@@ -148,6 +250,13 @@ export default function TmaAuthPage() {
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    const emailCheck = validateTiuMail(loginEmail);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error || "Faqat @tiumail.uz email manzili bilan kirish mumkin");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -155,8 +264,10 @@ export default function TmaAuthPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          login: loginIdentifier,
+          email: emailCheck.cleanEmail,
+          login: emailCheck.cleanEmail,
           password: loginPassword,
+          strictTiuMail: true,
           telegramInitData: initData || undefined,
         }),
       });
@@ -169,8 +280,12 @@ export default function TmaAuthPage() {
       }
 
       try {
-        sessionStorage.removeItem("tiu_tma_logged_out");
+        localStorage.removeItem(LOGGED_OUT_KEY);
+        sessionStorage.removeItem(LOGGED_OUT_KEY);
         sessionStorage.setItem("tiu_tma_mode", "1");
+        if (data.sessionToken) {
+          localStorage.setItem(SESSION_TOKEN_KEY, data.sessionToken);
+        }
       } catch {
         // Ignore storage restrictions
       }
@@ -187,15 +302,20 @@ export default function TmaAuthPage() {
     e.preventDefault();
     setError("");
 
+    const emailValidation = validateTiuMail(regForm.email);
+    if (!emailValidation.valid) {
+      setError(emailValidation.error || "Hero-Study email (@tiumail.uz) noto'g'ri kiritilgan");
+      return;
+    }
+
     const pwValidation = validatePassword(regForm.password);
     if (!pwValidation.valid) {
       setError(pwValidation.error || "Parol talablarga javob bermaydi");
       return;
     }
 
-    const emailValidation = validateEmailOptional(regForm.email);
-    if (!emailValidation.valid) {
-      setError(emailValidation.error || "Email noto'g'ri kiritilgan");
+    if (regForm.password !== regForm.confirmPassword) {
+      setError("Parollar bir-biriga mos kelmadi. Qaytadan tekshiring.");
       return;
     }
 
@@ -209,8 +329,9 @@ export default function TmaAuthPage() {
           firstName: regForm.firstName,
           lastName: regForm.lastName,
           phone: regForm.phone,
-          email: regForm.email.trim() || undefined,
+          email: emailValidation.cleanEmail,
           password: regForm.password,
+          confirmPassword: regForm.confirmPassword,
           telegramInitData: initData || undefined,
         }),
       });
@@ -223,8 +344,12 @@ export default function TmaAuthPage() {
       }
 
       try {
-        sessionStorage.removeItem("tiu_tma_logged_out");
+        localStorage.removeItem(LOGGED_OUT_KEY);
+        sessionStorage.removeItem(LOGGED_OUT_KEY);
         sessionStorage.setItem("tiu_tma_mode", "1");
+        if (data.sessionToken) {
+          localStorage.setItem(SESSION_TOKEN_KEY, data.sessionToken);
+        }
       } catch {
         // Ignore storage restrictions
       }
@@ -237,24 +362,53 @@ export default function TmaAuthPage() {
     }
   };
 
+  // Dynamic Animated Splash Loader
   if (checking) {
     return (
-      <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-8 overflow-hidden bg-gradient-to-br from-[#f8faff] via-[#eef3fc] to-[#e4ecfb]">
-        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-blue-600/15 blur-3xl" />
-        <div className="relative tma-glass-card rounded-[32px] p-8 max-w-sm w-full text-center space-y-4">
-          <img
-            src="/images/tiu-talents-logo.jpg"
-            alt="Tashkent International University Talents"
-            className="h-16 w-auto mx-auto object-contain mix-blend-multiply animate-pulse"
-          />
-          <div>
-            <p className="font-extrabold text-sm text-slate-800 tracking-tight">
-              Tashkent International University iqtidorli talabalar platformasi
+      <div className="relative min-h-screen flex flex-col items-center justify-center px-5 py-10 overflow-hidden bg-gradient-to-br from-[#f8faff] via-[#eef3fc] to-[#e1ebfc]">
+        {/* Animated ambient glow orbs */}
+        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-500/20 blur-3xl animate-pulse" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-indigo-500/15 blur-3xl animate-pulse" />
+
+        <div className="relative tma-glass-card rounded-[32px] p-8 sm:p-10 max-w-sm w-full text-center space-y-6 animate-tma-page-enter">
+          {/* Dynamic Dual Orbiting Rings + Brand Logo */}
+          <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-[3px] border-blue-100" />
+            <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-[#2563EB] border-r-[#3B82F6] animate-spin" />
+            <div
+              className="absolute inset-2.5 rounded-full border-2 border-transparent border-b-[#1D4ED8]/70 border-l-sky-400/70 animate-spin"
+              style={{ animationDirection: "reverse", animationDuration: "1.6s" }}
+            />
+            <div className="w-16 h-16 rounded-2xl bg-white/95 shadow-sm flex items-center justify-center p-2">
+              <img
+                src="/images/tiu-talents-logo.jpg"
+                alt="Tashkent International University Talents"
+                className="w-full h-full object-contain mix-blend-multiply"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="font-black text-base text-slate-900 tracking-tight">
+              TIU Talents
             </p>
-            <p className="text-xs text-blue-600 font-semibold mt-1.5">
-              Yuklanmoqda...
+            <p className="text-xs font-semibold text-[#1D4ED8] transition-all duration-300">
+              {loadStage}
             </p>
+          </div>
+
+          {/* Dynamic Progress Bar */}
+          <div className="space-y-1.5">
+            <div className="w-full h-2 rounded-full bg-blue-100/90 overflow-hidden p-0.5">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#2563EB] via-[#3B82F6] to-[#1D4ED8] transition-all duration-500 ease-out"
+                style={{ width: `${loadProgress}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 px-0.5">
+              <span>Toshkent Xalqaro Universiteti</span>
+              <span className="text-[#1D4ED8]">{loadProgress}%</span>
+            </div>
           </div>
         </div>
       </div>
@@ -325,8 +479,8 @@ export default function TmaAuthPage() {
       <div className="pointer-events-none absolute top-1/3 -right-28 w-72 h-72 rounded-full bg-[#3B82F6]/14 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 left-1/4 w-72 h-72 rounded-full bg-[#1D4ED8]/14 blur-3xl" />
 
-      <div className="relative w-full max-w-md tma-glass-card p-6 sm:p-8 rounded-[32px] space-y-5">
-        {/* Header / Backgroundless Larger Brand Logo & Title */}
+      <div className="relative w-full max-w-md tma-glass-card p-6 sm:p-8 rounded-[32px] space-y-5 animate-tma-page-enter">
+        {/* Header / Brand Logo & Title */}
         <div className="text-center space-y-3 pt-1">
           <img
             src="/images/tiu-talents-logo.jpg"
@@ -338,7 +492,9 @@ export default function TmaAuthPage() {
               Tashkent International University iqtidorli talabalar platformasi
             </h1>
             <p className="text-xs font-semibold text-[#1D4ED8]">
-              {mode === "login" ? "Shaxsiy kabinetga kirish" : "Yangi hisob yaratish"}
+              {mode === "login"
+                ? "Hero-Study pochta orqali kirish"
+                : "Hero-Study pochta orqali ro'yxatdan o'tish"}
             </p>
           </div>
         </div>
@@ -357,20 +513,20 @@ export default function TmaAuthPage() {
               <div>
                 <div className="flex items-center justify-between mb-1.5 px-0.5">
                   <label className="text-xs font-extrabold text-slate-800">
-                    Login
+                    Hero-Study Email *
                   </label>
-                  <span className="text-[11px] font-medium text-slate-400">
-                    Telefon, email yoki ID
+                  <span className="text-[11px] font-bold text-[#2563EB]">
+                    @tiumail.uz
                   </span>
                 </div>
                 <div className="relative">
-                  <User className="w-4 h-4 text-[#2563EB]/80 absolute left-3.5 top-3.5" />
+                  <Mail className="w-4 h-4 text-[#2563EB]/80 absolute left-3.5 top-3.5" />
                   <input
-                    type="text"
+                    type="email"
                     required
-                    value={loginIdentifier}
-                    onChange={(e) => setLoginIdentifier(e.target.value)}
-                    placeholder="+998 90 123 45 67 yoki email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="misol@tiumail.uz"
                     className="tma-neu-input w-full pl-10 pr-4 py-3 rounded-2xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
@@ -378,7 +534,7 @@ export default function TmaAuthPage() {
 
               <div>
                 <label className="block text-xs font-extrabold text-slate-800 mb-1.5 px-0.5">
-                  Parol
+                  Parol *
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#2563EB]/80 absolute left-3.5 top-3.5" />
@@ -429,31 +585,33 @@ export default function TmaAuthPage() {
         ) : (
           <>
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-              {/* Ism va Familiya */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                    Ism *
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#2563EB]/70 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      required
-                      value={regForm.firstName}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, firstName: e.target.value })
-                      }
-                      placeholder="Jasur"
-                      className="tma-neu-input w-full pl-9 pr-3 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                    />
-                  </div>
+              {/* Ism (ketma-ket) */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  Ism *
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#2563EB]/70 absolute left-3.5 top-3" />
+                  <input
+                    type="text"
+                    required
+                    value={regForm.firstName}
+                    onChange={(e) =>
+                      setRegForm({ ...regForm, firstName: e.target.value })
+                    }
+                    placeholder="Jasur"
+                    className="tma-neu-input w-full pl-10 pr-3 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  />
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                    Familiya *
-                  </label>
+              {/* Familiya (ketma-ket, pastida) */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  Familiya *
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#2563EB]/70 absolute left-3.5 top-3" />
                   <input
                     type="text"
                     required
@@ -462,7 +620,90 @@ export default function TmaAuthPage() {
                       setRegForm({ ...regForm, lastName: e.target.value })
                     }
                     placeholder="Aliyev"
-                    className="tma-neu-input w-full px-3 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                    className="tma-neu-input w-full pl-10 pr-3 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Hero-Study Email (Majburiy: misol@tiumail.uz) */}
+              <div className="relative">
+                {/* Ogohlantirish belgisi — yozish/fokus davomida label ustidan chiqadi */}
+                <div
+                  className={`overflow-hidden transition-all duration-200 ease-out ${
+                    showRegEmailNotice
+                      ? "max-h-20 opacity-100 mb-1.5 translate-y-0"
+                      : "max-h-0 opacity-0 mb-0 -translate-y-1 pointer-events-none"
+                  }`}
+                >
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`flex items-start gap-2 px-3 py-2 rounded-xl border text-[11px] font-semibold leading-snug ${
+                      regEmailCheck.valid
+                        ? "bg-emerald-50/95 border-emerald-200 text-emerald-700"
+                        : regEmailHasOtherDomain
+                        ? "bg-red-50/95 border-red-200 text-red-700"
+                        : "bg-amber-50/95 border-amber-200 text-amber-800"
+                    }`}
+                  >
+                    {regEmailCheck.valid ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle
+                        className={`w-3.5 h-3.5 flex-shrink-0 mt-0.5 ${
+                          regEmailHasOtherDomain ? "text-red-500" : "text-amber-500"
+                        }`}
+                      />
+                    )}
+                    <span>
+                      {regEmailCheck.valid
+                        ? "Hero-Study (@tiumail.uz) pochtasi to'g'ri kiritildi."
+                        : regEmailHasOtherDomain
+                        ? "Boshqa pochta domenlari qabul qilinmaydi — faqat Hero-Study (@tiumail.uz) pochtasi bilan ro'yxatdan o'tish mumkin."
+                        : "Diqqat: faqat Hero-Study (@tiumail.uz) pochtasi bilan ro'yxatdan o'tish mumkin."}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    Hero-Study Email *
+                  </label>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const localPart = regForm.email.split("@")[0].trim();
+                      if (localPart) {
+                        setRegForm({ ...regForm, email: `${localPart}@tiumail.uz` });
+                      }
+                    }}
+                    title="@tiumail.uz qo'shimchasini qo'shish"
+                    className="text-[10px] font-bold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                  >
+                    @tiumail.uz
+                  </button>
+                </div>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#2563EB]/70 absolute left-3.5 top-3" />
+                  <input
+                    type="email"
+                    required
+                    value={regForm.email}
+                    onFocus={() => setRegEmailFocused(true)}
+                    onBlur={() => setRegEmailFocused(false)}
+                    onChange={(e) =>
+                      setRegForm({ ...regForm, email: e.target.value })
+                    }
+                    placeholder="misol@tiumail.uz"
+                    className={`tma-neu-input w-full pl-10 pr-3 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none ${
+                      regEmailHasOtherDomain
+                        ? "ring-1 ring-red-300"
+                        : regEmailCheck.valid
+                        ? "ring-1 ring-emerald-300"
+                        : ""
+                    }`}
                   />
                 </div>
               </div>
@@ -482,25 +723,6 @@ export default function TmaAuthPage() {
                       setRegForm({ ...regForm, phone: e.target.value })
                     }
                     placeholder="+998 90 123 45 67"
-                    className="tma-neu-input w-full pl-10 pr-3 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Email (ixtiyoriy) */}
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Email (ixtiyoriy)
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#2563EB]/70 absolute left-3.5 top-3" />
-                  <input
-                    type="email"
-                    value={regForm.email}
-                    onChange={(e) =>
-                      setRegForm({ ...regForm, email: e.target.value })
-                    }
-                    placeholder="misol@tiu.uz"
                     className="tma-neu-input w-full pl-10 pr-3 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
@@ -555,6 +777,58 @@ export default function TmaAuthPage() {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Parolni qayta kiriting */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  Parolni qayta kiriting *
+                </label>
+                <div className="relative">
+                  <ShieldCheck className="w-4 h-4 text-[#2563EB]/70 absolute left-3.5 top-3" />
+                  <input
+                    type={showConfirmPass ? "text" : "password"}
+                    required
+                    value={regForm.confirmPassword}
+                    onChange={(e) =>
+                      setRegForm({ ...regForm, confirmPassword: e.target.value })
+                    }
+                    placeholder="Parolni tasdiqlang"
+                    className="tma-neu-input w-full pl-10 pr-10 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPass((v) => !v)}
+                    aria-label="Tasdiqlash parolini ko'rsatish"
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-[#1D4ED8] p-0.5 transition-colors"
+                  >
+                    {showConfirmPass ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+
+                {regForm.confirmPassword.length > 0 && (
+                  <div
+                    className={`mt-1.5 pl-1 flex items-center space-x-1.5 text-[11px] font-semibold ${
+                      passwordsMatch ? "text-emerald-600" : "text-red-500"
+                    }`}
+                  >
+                    {passwordsMatch ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                        <span>Parollar mos keldi</span>
+                      </>
+                    ) : (
+                      <>
+                        <AlertCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
+                        <span>Parollar mos kelmadi</span>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
 
               <button

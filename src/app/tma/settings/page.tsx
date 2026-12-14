@@ -311,7 +311,7 @@ const COPY: Record<
     courseSuffix: "-kurs",
     gpaLabel: "GPA (0 - 5.0)",
     phoneLabel: "Telefon raqam (faqat boshqaruvchi ko'radi)",
-    interestsLabel: "Qiziqishlar (vergul bilan)",
+    interestsLabel: "Qiziqishlar (1–4 ta, vergul bilan)",
     skillsLabel: "Skillar va ko'nikmalar (vergul bilan)",
     experienceLabel: "Tajriba (har birini yangi qatordan yozing)",
     experiencePlaceholder:
@@ -399,7 +399,7 @@ const COPY: Record<
     courseSuffix: " курс",
     gpaLabel: "GPA (0 - 5.0)",
     phoneLabel: "Телефон (виден только администратору)",
-    interestsLabel: "Интересы (через запятую)",
+    interestsLabel: "Интересы (1–4, через запятую)",
     skillsLabel: "Навыки и скиллы (через запятую)",
     experienceLabel: "Опыт (каждая запись с новой строки)",
     experiencePlaceholder:
@@ -545,6 +545,8 @@ export default function TmaSettingsPage() {
     setLoggingOut(true);
     try {
       sessionStorage.setItem("tiu_tma_logged_out", "1");
+      localStorage.setItem("tiu_tma_logged_out", "1");
+      localStorage.removeItem("tiu_tma_session_token");
     } catch {
       // Ignore storage errors
     }
@@ -616,7 +618,12 @@ export default function TmaSettingsPage() {
           courseYear: parseInt(form.courseYear, 10) || 1,
           gpa: form.gpa.trim() ? parseFloat(form.gpa) : 0,
           phone: form.phone.trim(),
-          interests: form.interests.trim(),
+          interests: form.interests
+            .split(/[,·•]/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 4)
+            .join(", "),
           skills: form.skills.trim(),
           experience: form.experience.trim(),
           bio: form.bio.trim(),
@@ -1217,9 +1224,19 @@ export default function TmaSettingsPage() {
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, interests: e.target.value }))
                 }
-                placeholder="AI, Backend, Fintech, Robotics"
+                placeholder="AI, Backend, Fintech, Robotics (max 4 ta)"
                 className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 focus:outline-none"
               />
+              {form.interests.trim() && (
+                <p className="mt-1.5 px-1 text-[11px] font-bold text-[#1D4ED8] line-clamp-2 leading-snug">
+                  {form.interests
+                    .split(/[,·•]/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .slice(0, 4)
+                    .join(" · ")}
+                </p>
+              )}
             </div>
 
             <div>
@@ -1264,38 +1281,6 @@ export default function TmaSettingsPage() {
                 }
                 className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 focus:outline-none resize-none"
               />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  {t.avatarUrlLabel}
-                </label>
-                <input
-                  type="text"
-                  value={form.avatarUrl}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, avatarUrl: e.target.value }))
-                  }
-                  placeholder="https://..."
-                  className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs text-slate-800 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  {t.bannerUrlLabel}
-                </label>
-                <input
-                  type="text"
-                  value={form.bannerUrl}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, bannerUrl: e.target.value }))
-                  }
-                  placeholder="https://..."
-                  className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs text-slate-800 focus:outline-none"
-                />
-              </div>
             </div>
 
             <button

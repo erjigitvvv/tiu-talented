@@ -5,9 +5,12 @@ import { useMemo, useState } from "react";
 import {
   Building2,
   Calendar,
+  ChevronDown,
   ChevronRight,
   FileText,
   Search,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 
 export interface TmaOpportunityItem {
@@ -103,6 +106,7 @@ export default function TmaOpportunitiesClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("ALL");
   const [selectedMode, setSelectedMode] = useState("ALL");
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -162,69 +166,143 @@ export default function TmaOpportunitiesClient({
         </p>
       </div>
 
-      {/* Top Search Row (Image 2 style) */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tanlov qidirish..."
-            className="tma-neu-input w-full pl-4 pr-4 py-3 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-          />
-        </div>
-        <button
-          type="button"
-          aria-label="Qidirish"
-          className="tma-royal-btn w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
-        >
-          <Search className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Filter Rows */}
-      <div className="space-y-2">
-        {/* Row 1: Toifa */}
-        <div className="-mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {TYPE_FILTERS.map((f) => {
-            const active = selectedType === f.key;
-            return (
+      {/* Unified Spatial-Neumorphic Search Label with Integrated Category Dropdown Inside */}
+      <div className="tma-glass-card rounded-[24px] p-1.5 space-y-2">
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tanlov, grant yoki hakaton qidirish..."
+              className="w-full bg-transparent pl-9 pr-7 py-2 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            />
+            {searchQuery && (
               <button
-                key={f.key}
                 type="button"
-                onClick={() => setSelectedType(f.key)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 ${
-                  active
-                    ? "tma-royal-btn"
-                    : "tma-neu-chip text-slate-600 hover:text-slate-900"
-                }`}
+                onClick={() => setSearchQuery("")}
+                aria-label="Tozalash"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center"
               >
-                {f.label}
+                <X className="w-3 h-3" />
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFilterOpen((v) => !v)}
+            aria-expanded={filterOpen}
+            className={`px-3 py-2 rounded-2xl text-[11px] font-extrabold inline-flex items-center space-x-1.5 flex-shrink-0 transition-all ${
+              filterOpen || selectedType !== "ALL" || selectedMode !== "ALL"
+                ? "tma-royal-btn"
+                : "tma-neu-chip text-slate-700 hover:text-[#1D4ED8]"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>
+              {selectedType === "ALL"
+                ? "Toifa"
+                : TYPE_FILTERS.find((t) => t.key === selectedType)?.label || "Toifa"}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                filterOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
         </div>
 
-        {/* Row 2: Format & Ishtirok */}
-        <div className="-mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {MODE_FILTERS.map((m) => {
-            const active = selectedMode === m.key;
-            return (
-              <button
-                key={m.key}
-                type="button"
-                onClick={() => setSelectedMode(m.key)}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all flex-shrink-0 ${
-                  active
-                    ? "bg-blue-100 text-[#1D4ED8] border border-blue-200 shadow-xs"
-                    : "tma-neu-chip text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                {m.label}
-              </button>
-            );
-          })}
-        </div>
+        {/* Active Filter Summary when collapsed */}
+        {!filterOpen && (selectedType !== "ALL" || selectedMode !== "ALL") && (
+          <div className="px-2 pb-1 flex items-center justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center space-x-1.5 text-slate-600 font-bold truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] flex-shrink-0" />
+              <span className="truncate">
+                {[
+                  selectedType !== "ALL"
+                    ? TYPE_FILTERS.find((t) => t.key === selectedType)?.label
+                    : null,
+                  selectedMode !== "ALL"
+                    ? MODE_FILTERS.find((m) => m.key === selectedMode)?.label
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedType("ALL");
+                setSelectedMode("ALL");
+              }}
+              className="text-[10.5px] font-extrabold text-[#1D4ED8] hover:underline flex-shrink-0 inline-flex items-center space-x-0.5"
+            >
+              <span>Tozalash</span>
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+
+        {/* Expandable Category & Format Dropdown inside Search Label */}
+        {filterOpen && (
+          <div className="pt-2 px-1.5 pb-1.5 border-t border-slate-200/70 space-y-3 animate-tma-fade-up">
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">
+                Tanlov toifasi
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {TYPE_FILTERS.map((f) => {
+                  const active = selectedType === f.key;
+                  return (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setSelectedType(f.key)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-all ${
+                        active
+                          ? "tma-royal-btn"
+                          : "tma-neu-chip text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">
+                Format va ishtirok turi
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {MODE_FILTERS.map((m) => {
+                  const active = selectedMode === m.key;
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => {
+                        setSelectedMode(m.key);
+                        setFilterOpen(false);
+                      }}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-all ${
+                        active
+                          ? "bg-blue-100 text-[#1D4ED8] border border-blue-200 shadow-xs"
+                          : "tma-neu-chip text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Content */}

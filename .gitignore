@@ -23,7 +23,9 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
+.env
 .env*.local
+.env.docker
 
 # vercel
 .vercel
@@ -32,6 +34,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# SQLite database (can be re-created via npm run prisma:seed)
+# SQLite database & local JSON stores (never commit DB files)
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+prisma/tiu-coins-store.json

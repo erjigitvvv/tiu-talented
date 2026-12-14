@@ -43,6 +43,7 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json({
       authenticated: true,
+      sessionToken: token,
       user: {
         id: user.id,
         email: user.email,

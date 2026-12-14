@@ -41,6 +41,8 @@ export default function Navbar() {
   const handleLogout = async () => {
     try {
       sessionStorage.setItem("tiu_tma_logged_out", "1");
+      localStorage.setItem("tiu_tma_logged_out", "1");
+      localStorage.removeItem("tiu_tma_session_token");
     } catch {
       // Ignore storage failures in restricted contexts
     }

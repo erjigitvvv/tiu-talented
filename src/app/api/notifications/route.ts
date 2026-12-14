@@ -22,7 +22,13 @@ export async function GET() {
       }),
     ]);
 
+    const recipientFirstName =
+      user.profile?.firstName ||
+      user.profile?.fullName?.trim().split(/\s+/)[0] ||
+      null;
+
     return NextResponse.json({
+      recipientFirstName,
       notifications: notifications.map((n) => ({
         id: n.id,
         type: n.type,

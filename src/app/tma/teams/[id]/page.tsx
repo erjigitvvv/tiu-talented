@@ -6,6 +6,10 @@ import TmaTeamDetailClient, {
   TmaTeamFeedbackItem,
   TmaTeamMemberItem,
 } from "./TmaTeamDetailClient";
+import {
+  getCooldownRemainingDays,
+  parseJoinPayload,
+} from "@/lib/team-join-utils";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +29,9 @@ export default async function TmaTeamDetailPage({
         leader: {
           include: {
             profile: true,
+            _count: {
+              select: { achievements: { where: { status: "APPROVED" } } },
+            },
           },
         },
         members: {
@@ -32,6 +39,9 @@ export default async function TmaTeamDetailPage({
             user: {
               include: {
                 profile: true,
+                _count: {
+                  select: { achievements: { where: { status: "APPROVED" } } },
+                },
               },
             },
           },
@@ -94,6 +104,35 @@ export default async function TmaTeamDetailPage({
   const isAlreadyMember = isLeader || userMembership?.status === "ACCEPTED";
   const isPending = userMembership?.status === "PENDING";
 
+  let cooldownDaysLeft = 0;
+  let lastRejectReason: string | null = null;
+  if (userMembership?.status === "REJECTED") {
+    const parsed = parseJoinPayload(userMembership.joinNote);
+    cooldownDaysLeft = getCooldownRemainingDays(
+      parsed.rejectedAt,
+      userMembership.joinedAt
+    );
+    lastRejectReason = parsed.rejectReason;
+  }
+
+  let activeTeamsCount = 0;
+  if (currentUser && isStudent) {
+    const [acceptedList, ledList] = await Promise.all([
+      prisma.teamMember.findMany({
+        where: { userId: currentUser.id, status: "ACCEPTED" },
+        select: { teamId: true },
+      }),
+      prisma.team.findMany({
+        where: { leaderId: currentUser.id },
+        select: { id: true },
+      }),
+    ]);
+    activeTeamsCount = new Set([
+      ...acceptedList.map((m) => m.teamId),
+      ...ledList.map((t) => t.id),
+    ]).size;
+  }
+
   const acceptedMembers = team.members.filter((m) => m.status === "ACCEPTED");
 
   // Ensure team leader is strictly first (#1)
@@ -112,6 +151,8 @@ export default async function TmaTeamDetailPage({
     groupName: m.user.profile?.groupName || "Biriktirilmagan",
     avatarUrl: m.user.profile?.avatarUrl || null,
     faculty: m.user.profile?.faculty || team.faculty || "TIU",
+    gpa: m.user.profile?.gpa ?? 0,
+    achievementsCount: m.user._count?.achievements ?? 0,
     totalPoints: m.user.profile?.totalPoints ?? 0,
   }));
 
@@ -125,6 +166,8 @@ export default async function TmaTeamDetailPage({
       groupName: team.leader.profile?.groupName || "Biriktirilmagan",
       avatarUrl: team.leader.profile?.avatarUrl || null,
       faculty: team.leader.profile?.faculty || team.faculty || "TIU",
+      gpa: team.leader.profile?.gpa ?? 0,
+      achievementsCount: team.leader._count?.achievements ?? 0,
       totalPoints: team.leader.profile?.totalPoints ?? 0,
     });
   }
@@ -165,6 +208,7 @@ export default async function TmaTeamDetailPage({
         description: team.description,
         category: team.category,
         faculty: team.faculty || "TIU",
+        slug: team.slug,
         status: team.status,
         neededRoles: team.neededRoles || null,
         avatarUrl: team.avatarUrl || null,
@@ -176,6 +220,9 @@ export default async function TmaTeamDetailPage({
         leader: {
           id: team.leader.id,
           fullName: team.leader.profile?.fullName || "Jamoa sardori",
+          telegram: team.leader.profile?.telegram || null,
+          phone: team.leader.profile?.phone || null,
+          email: team.leader.email || null,
         },
         members: formattedMembers,
         achievements: formattedAchievements,
@@ -186,6 +233,9 @@ export default async function TmaTeamDetailPage({
       isLeader={isLeader}
       isAlreadyMember={isAlreadyMember}
       isPending={isPending}
+      cooldownDaysLeft={cooldownDaysLeft}
+      lastRejectReason={lastRejectReason}
+      activeTeamsCount={activeTeamsCount}
     />
   );
 }

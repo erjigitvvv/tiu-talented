@@ -1,15 +1,27 @@
 import { prisma } from "@/lib/prisma";
 
+export type NotificationType =
+  | "TEAM_JOIN_REQUEST"
+  | "TEAM_JOIN_APPROVED"
+  | "TEAM_JOIN_REJECTED"
+  | "NEW_OPPORTUNITY"
+  | "APPLICATION_ACCEPTED"
+  | "APPLICATION_REJECTED"
+  | "ACHIEVEMENT_APPROVED"
+  | "ACHIEVEMENT_REJECTED"
+  | "REWARD_REDEEMED"
+  | "SYSTEM";
+
 interface SendPushParams {
   userId: string;
-  type: "TEAM_JOIN_REQUEST" | "TEAM_JOIN_APPROVED" | "TEAM_JOIN_REJECTED" | "SYSTEM";
+  type: NotificationType;
   title: string;
   message: string;
   link?: string;
 }
 
 /**
- * 1. Saves an in-app Notification row in SQLite (visible inside TMA immediately).
+ * 1. Saves an in-app Notification row in SQLite (visible inside TMA immediately via 3s push banner).
  * 2. If the recipient has a linked Telegram ID and TELEGRAM_BOT_TOKEN is configured,
  *    sends a real Telegram Bot Push Notification with a Mini App button!
  */
@@ -66,7 +78,6 @@ export async function sendUserPushNotification({
         };
       }
 
-      // Fire-and-forget with 4s timeout so API response is never blocked
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 4000);
       fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
@@ -83,6 +94,44 @@ export async function sendUserPushNotification({
   } catch (error) {
     console.error("sendUserPushNotification error:", error);
     return null;
+  }
+}
+
+/**
+ * Broadcasts a smart notification to all active students when a new opportunity/grant is published.
+ */
+export async function broadcastNewOpportunityNotification(params: {
+  opportunityId: string;
+  title: string;
+  type: string;
+  award?: string | null;
+}) {
+  try {
+    const students = await prisma.user.findMany({
+      where: { role: "STUDENT" },
+      select: { id: true, telegramId: true },
+      take: 200,
+    });
+
+    const awardPart = params.award ? ` Mukofot: ${params.award}.` : "";
+    const title = `Yangi ${params.type}: ${params.title}`;
+    const message = `TIU Talented platformasida yangi imkoniyat ochildi!${awardPart} Hoziroq ko'rib ariza topshiring.`;
+    const link = `/tma/opportunities/${params.opportunityId}`;
+
+    // Batch create in-app notifications + fire-and-forget Telegram pushes
+    await Promise.allSettled(
+      students.map((st) =>
+        sendUserPushNotification({
+          userId: st.id,
+          type: "NEW_OPPORTUNITY",
+          title,
+          message,
+          link,
+        })
+      )
+    );
+  } catch (error) {
+    console.error("broadcastNewOpportunityNotification error:", error);
   }
 }
 

@@ -3,16 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { evaluateTeamPermissions } from "@/lib/team-permissions";
 import { sendUserPushNotification } from "@/lib/notifications";
+import { sanitizeHybridRoleInput } from "@/lib/team-roles";
+import {
+  encodeJoinPayload,
+  MAX_ACTIVE_TEAMS_PER_STUDENT,
+  parseJoinPayload,
+  REJECTION_COOLDOWN_DAYS,
+} from "@/lib/team-join-utils";
 
 const ALLOWED_STATUSES = new Set(["ACCEPTED", "REJECTED"]);
-const ALLOWED_ROLES = new Set([
-  "VICE_LEADER",
-  "DEVELOPER",
-  "DESIGNER",
-  "ANALYST",
-  "SPEAKER",
-  "MEMBER",
-]);
 
 export async function POST(
   request: Request,
@@ -68,8 +67,7 @@ export async function POST(
       );
     }
 
-    const resolvedRole =
-      typeof role === "string" && ALLOWED_ROLES.has(role) ? role : "MEMBER";
+    const resolvedRole = sanitizeHybridRoleInput(role) || "MEMBER";
 
     const existing = team.members.find((m) => m.userId === userId);
     if (existing) {
@@ -116,7 +114,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 401 });
     }
 
-    const { memberId, status, role } = await request.json();
+    const { memberId, status, role, rejectReason } = await request.json();
 
     if (!memberId) {
       return NextResponse.json({ error: "A'zo identifikatori kerak" }, { status: 400 });
@@ -125,7 +123,9 @@ export async function PATCH(
     const team = await prisma.team.findUnique({
       where: { id: params.id },
       include: {
-        members: { select: { id: true, userId: true, role: true, status: true } },
+        members: {
+          select: { id: true, userId: true, role: true, status: true, joinNote: true },
+        },
       },
     });
 
@@ -151,7 +151,11 @@ export async function PATCH(
       return NextResponse.json({ error: "A'zo topilmadi" }, { status: 404 });
     }
 
-    const data: { status?: string; role?: string } = {};
+    const data: { status?: string; role?: string; joinNote?: string | null } = {};
+    const cleanRejectReason =
+      typeof rejectReason === "string" && rejectReason.trim()
+        ? rejectReason.trim().slice(0, 140)
+        : null;
 
     if (typeof status === "string") {
       if (!ALLOWED_STATUSES.has(status)) {
@@ -163,12 +167,52 @@ export async function PATCH(
           { status: 400 }
         );
       }
+
+      if (status === "ACCEPTED" && targetMember.status !== "ACCEPTED") {
+        const [acceptedTeams, ledTeams] = await Promise.all([
+          prisma.teamMember.findMany({
+            where: { userId: targetMember.userId, status: "ACCEPTED" },
+            select: { teamId: true },
+          }),
+          prisma.team.findMany({
+            where: { leaderId: targetMember.userId },
+            select: { id: true },
+          }),
+        ]);
+        const activeIds = new Set([
+          ...acceptedTeams.map((t) => t.teamId),
+          ...ledTeams.map((t) => t.id),
+        ]);
+        if (!activeIds.has(team.id) && activeIds.size >= MAX_ACTIVE_TEAMS_PER_STUDENT) {
+          return NextResponse.json(
+            {
+              error: `Ushbu talaba allaqachon ${MAX_ACTIVE_TEAMS_PER_STUDENT} ta faol jamoada a'zo (maksimal limit).`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+
+      if (status === "REJECTED") {
+        const prev = parseJoinPayload(targetMember.joinNote);
+        data.joinNote = encodeJoinPayload({
+          motivation: prev.motivation,
+          portfolioUrl: prev.portfolioUrl,
+          rejectReason: cleanRejectReason || "Sardor tomonidan rad etildi",
+          rejectedAt: new Date().toISOString(),
+        });
+      }
+
       data.status = status;
     }
 
     if (typeof role === "string") {
-      if (!ALLOWED_ROLES.has(role)) {
-        return NextResponse.json({ error: "Noto'g'ri rol" }, { status: 400 });
+      const sanitizedRole = sanitizeHybridRoleInput(role);
+      if (!sanitizedRole) {
+        return NextResponse.json(
+          { error: "Rol nomi kamida 2 ta belgidan iborat bo'lishi kerak" },
+          { status: 400 }
+        );
       }
       if (targetMember.userId === team.leaderId) {
         return NextResponse.json(
@@ -176,7 +220,7 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      data.role = role;
+      data.role = sanitizedRole;
     }
 
     if (Object.keys(data).length === 0) {
@@ -201,12 +245,15 @@ export async function PATCH(
         link: `/tma/teams/${team.id}`,
       });
     } else if (data.status === "REJECTED" && targetMember.status === "PENDING") {
+      const reasonSuffix = cleanRejectReason
+        ? ` Sabab: «${cleanRejectReason}».`
+        : "";
       await sendUserPushNotification({
         userId: targetMember.userId,
         type: "TEAM_JOIN_REJECTED",
         title: "So'rovingiz rad etildi",
-        message: `«${team.name}» jamoasiga yuborgan qo'shilish so'rovingiz sardor tomonidan rad etildi.`,
-        link: "/dashboard/student/applications",
+        message: `«${team.name}» jamoasiga so'rovingiz rad etildi.${reasonSuffix} ${REJECTION_COOLDOWN_DAYS} kundan so'ng qayta ariza topshirishingiz mumkin.`,
+        link: `/tma/teams/${team.id}`,
       });
     }
 

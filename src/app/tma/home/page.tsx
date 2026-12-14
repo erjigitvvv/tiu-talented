@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import {
+  computeSmartMatchScore,
+  evaluateGamification,
+} from "@/lib/gamification";
+import { getUserSpentCoins } from "@/lib/tiu-coins-store";
 import TmaHomeClient, { TmaNotificationItem } from "./TmaHomeClient";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +39,6 @@ export default async function TmaHomePage() {
     prisma.teamMember.findMany({
       where: { userId: user.id },
       orderBy: { joinedAt: "desc" },
-      take: 2,
       include: {
         team: {
           select: { id: true, name: true },
@@ -42,7 +46,7 @@ export default async function TmaHomePage() {
       },
     }),
     prisma.team.findMany({
-      take: 3,
+      take: 10,
       orderBy: { createdAt: "asc" },
       include: {
         members: {
@@ -56,7 +60,7 @@ export default async function TmaHomePage() {
     }),
     prisma.opportunity.findMany({
       where: { status: "OPEN" },
-      take: 3,
+      take: 10,
       orderBy: { deadline: "asc" },
     }),
   ]);
@@ -140,9 +144,70 @@ export default async function TmaHomePage() {
   );
 
   const profile = user.profile;
+  const acceptedApplicationsCount = applications.filter(
+    (a) => a.status === "ACCEPTED"
+  ).length;
+  const activeTeamsCount = new Set(
+    teamMemberships.filter((m) => m.status === "ACCEPTED").map((m) => m.teamId)
+  ).size;
+
+  const spentCoins = await getUserSpentCoins(user.id);
+
+  const gamification = evaluateGamification({
+    totalPoints: profile?.totalPoints ?? 0,
+    gpa: profile?.gpa ?? 0,
+    approvedAchievementsCount: approvedCount,
+    applicationsCount,
+    acceptedApplicationsCount,
+    activeTeamsCount,
+    hasAvatar: Boolean(profile?.avatarUrl),
+    hasBioOrHeadline: Boolean(profile?.bio || profile?.headline),
+    hasSkillsOrInterests: Boolean(profile?.skills || profile?.interests),
+    hasTelegram: Boolean(profile?.telegram),
+    spentCoins,
+  });
+
+  // Smart Matching: rank teams & opportunities by student's skills/interests/faculty
+  const studentKeywords = [
+    ...(profile?.skills ? profile.skills.split(/[,·•]/) : []),
+    ...(profile?.interests ? profile.interests.split(/[,·•]/) : []),
+    profile?.faculty || "",
+    profile?.specialty || "",
+  ]
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => s.length >= 2);
+
+  const smartTeams = [...teams]
+    .sort(
+      (a, b) =>
+        computeSmartMatchScore(
+          studentKeywords,
+          `${b.name} ${b.category} ${b.faculty || ""} ${b.description}`
+        ) -
+        computeSmartMatchScore(
+          studentKeywords,
+          `${a.name} ${a.category} ${a.faculty || ""} ${a.description}`
+        )
+    )
+    .slice(0, 3);
+
+  const smartOpportunities = [...opportunities]
+    .sort(
+      (a, b) =>
+        computeSmartMatchScore(
+          studentKeywords,
+          `${b.title} ${b.type} ${b.directions || ""} ${b.description}`
+        ) -
+        computeSmartMatchScore(
+          studentKeywords,
+          `${a.title} ${a.type} ${a.directions || ""} ${a.description}`
+        )
+    )
+    .slice(0, 3);
 
   return (
     <TmaHomeClient
+      gamification={gamification}
       user={{
         id: user.id,
         role: user.role as "STUDENT" | "DEPT_ADMIN" | "SUPER_ADMIN",
@@ -161,7 +226,7 @@ export default async function TmaHomePage() {
         pendingCount,
         applicationsCount,
       }}
-      featuredTeams={teams.map((t) => ({
+      featuredTeams={smartTeams.map((t) => ({
         id: t.id,
         name: t.name,
         category: t.category,
@@ -170,7 +235,7 @@ export default async function TmaHomePage() {
         memberCount: t.members.length,
         achievementCount: t.achievements.length,
       }))}
-      featuredOpportunities={opportunities.map((o) => ({
+      featuredOpportunities={smartOpportunities.map((o) => ({
         id: o.id,
         title: o.title,
         type: o.type,

@@ -15,7 +15,6 @@ import {
   FileText,
   Gift,
   Globe,
-  MessageCircle,
   Phone,
   Send,
   Users,
@@ -120,56 +119,18 @@ export default function TmaOpportunityDetailClient({
   const router = useRouter();
   const [appStatus, setAppStatus] = useState<string | null>(initialAppStatus);
   const [applyOpen, setApplyOpen] = useState(false);
+
+  // Google Form-style questionnaire state
+  const [participationChoice, setParticipationChoice] = useState<"Yakka tartibda" | "Jamoaviy">(
+    opp.participationType === "TEAM" ? "Jamoaviy" : "Yakka tartibda"
+  );
+  const [teamName, setTeamName] = useState("");
+  const [projectTopic, setProjectTopic] = useState("");
   const [coverLetter, setCoverLetter] = useState("");
   const [portfolioUrl, setPortfolioUrl] = useState("");
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [applyError, setApplyError] = useState("");
-
-  // Comments state
-  const [comments, setComments] =
-    useState<TmaOpportunityCommentItem[]>(initialComments);
-  const [commentText, setCommentText] = useState("");
-  const [commentSubmitting, setCommentSubmitting] = useState(false);
-  const [commentError, setCommentError] = useState("");
-
-  const handleCommentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCommentError("");
-    if (!commentText.trim()) {
-      setCommentError("Izoh yoki savol matnini kiriting");
-      return;
-    }
-
-    setCommentSubmitting(true);
-    try {
-      const res = await fetch(`/api/opportunities/${opp.id}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: commentText.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.comment) {
-        setCommentError(data.error || "Izoh jo'natishda xatolik");
-        setCommentSubmitting(false);
-        return;
-      }
-      setComments((prev) => [
-        {
-          id: data.comment.id,
-          authorName: data.comment.authorName,
-          authorAvatar: data.comment.authorAvatar || null,
-          content: data.comment.content,
-          createdAt: data.comment.createdAt,
-        },
-        ...prev,
-      ]);
-      setCommentText("");
-    } catch {
-      setCommentError("Server bilan aloqa uzildi");
-    } finally {
-      setCommentSubmitting(false);
-    }
-  };
 
   const directionTags = (opp.directions || "")
     .split(",")
@@ -180,14 +141,44 @@ export default function TmaOpportunityDetailClient({
   const hasRegulation = Boolean(opp.regulationUrl && opp.regulationUrl.trim());
   const regFileName = opp.regulationName?.trim() || "Tanlov_nizomi.pdf";
 
+  const handleResetForm = () => {
+    setParticipationChoice(opp.participationType === "TEAM" ? "Jamoaviy" : "Yakka tartibda");
+    setTeamName("");
+    setProjectTopic("");
+    setCoverLetter("");
+    setPortfolioUrl("");
+    setAgreedTerms(false);
+    setApplyError("");
+  };
+
   const handleApplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setApplyError("");
 
-    if (coverLetter.trim().length < 20) {
-      setApplyError("Motivatsion xatingiz kamida 20 ta belgidan iborat bo'lishi kerak");
+    if (!projectTopic.trim()) {
+      setApplyError("Loyiha yoki tadqiqot mavzusini kiriting");
       return;
     }
+
+    if (coverLetter.trim().length < 20) {
+      setApplyError("Motivatsion javobingiz kamida 20 ta belgidan iborat bo'lishi kerak");
+      return;
+    }
+
+    if (!agreedTerms) {
+      setApplyError("Davom etish uchun tanlov shartlari va nizomiga rozilik bildiring");
+      return;
+    }
+
+    const compiledAnswer = [
+      `Ishtirok shakli: ${participationChoice}${
+        participationChoice === "Jamoaviy" && teamName.trim()
+          ? ` (Jamoa: ${teamName.trim()})`
+          : ""
+      }`,
+      `Mavzu / Loyiha: ${projectTopic.trim()}`,
+      `Motivatsiya:\n${coverLetter.trim()}`,
+    ].join("\n\n");
 
     setSubmitting(true);
     try {
@@ -195,7 +186,7 @@ export default function TmaOpportunityDetailClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          coverLetter: coverLetter.trim(),
+          coverLetter: compiledAnswer,
           portfolioUrl: portfolioUrl.trim() || undefined,
         }),
       });
@@ -321,17 +312,6 @@ export default function TmaOpportunityDetailClient({
         </div>
       </article>
 
-      {/* Bog'lanish (Telegram @account / Telefon / Link) */}
-      {opp.contactInfo && opp.contactInfo.trim() && (
-        <section className="tma-glass-card rounded-[24px] p-4 sm:p-5 space-y-2.5">
-          <h2 className="font-sans text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center space-x-1.5">
-            <Phone className="w-3.5 h-3.5 text-[#2563EB]" />
-            <span>Bog&apos;lanish uchun</span>
-          </h2>
-          <SmartContactChips contactInfo={opp.contactInfo} />
-        </section>
-      )}
-
       {/* Yo'nalishlar */}
       {directionTags.length > 0 && (
         <section className="tma-glass-card rounded-[24px] p-5 space-y-3">
@@ -413,183 +393,213 @@ export default function TmaOpportunityDetailClient({
         </section>
       )}
 
-      {/* Bottom Full-Width Royal Blue CTA */}
-      <div className="pt-1">
+      {/* Compact Centered Royal Blue CTA: Topshirish */}
+      <div className="pt-1 flex justify-center">
         {!isLoggedIn ? (
-          <div className="tma-glass-card rounded-2xl p-4 text-center space-y-2.5">
+          <div className="tma-glass-card rounded-2xl p-4 text-center space-y-2.5 w-full">
             <p className="text-xs font-semibold text-slate-600">
-              Ariza topshirish uchun tizimga kiring
+              Topshirish uchun tizimga kiring
             </p>
             <Link
               href="/tma"
-              className="tma-royal-btn inline-flex items-center justify-center px-5 py-3 rounded-2xl text-xs sm:text-sm font-extrabold w-full"
+              className="tma-royal-btn inline-flex items-center justify-center px-7 py-2.5 rounded-full text-xs sm:text-sm font-extrabold"
             >
               Tizimga kirish
             </Link>
           </div>
         ) : !isStudent ? null : appStatus ? (
-          <div className="tma-glass-card rounded-2xl p-4 bg-emerald-50/85 border-emerald-200 text-emerald-800 text-xs sm:text-sm font-extrabold flex items-center justify-center space-x-2">
+          <div className="tma-glass-card rounded-full px-5 py-2.5 bg-emerald-50/85 border-emerald-200 text-emerald-800 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center space-x-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            <span>Ariza topshirilgan</span>
+            <span>So&apos;rovnoma topshirilgan</span>
           </div>
         ) : !isOpen ? (
-          <div className="tma-glass-card rounded-2xl p-4 text-center text-xs font-bold text-slate-500">
-            Ushbu tanlovga arizalar qabuli yopilgan
+          <div className="tma-glass-card rounded-full px-5 py-2.5 text-center text-xs font-bold text-slate-500">
+            Ushbu tanlovga qabul yopilgan
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setApplyOpen(true)}
-            className="tma-royal-btn w-full py-3.5 px-5 rounded-2xl text-sm font-extrabold flex items-center justify-center space-x-2"
+            className="tma-royal-btn py-2.5 px-8 rounded-full text-xs sm:text-sm font-extrabold inline-flex items-center justify-center space-x-2"
           >
-            <Send className="w-4 h-4" />
-            <span>Ariza topshirish</span>
+            <Send className="w-3.5 h-3.5" />
+            <span>Topshirish</span>
           </button>
         )}
       </div>
 
-      {/* Izohlar va savollar (Interactive Comments Section) */}
-      <section className="tma-glass-card rounded-[26px] p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center space-x-1.5">
-            <MessageCircle className="w-3.5 h-3.5 text-[#2563EB]" />
-            <span>Izohlar va savollar</span>
+      {/* Bog'lanish uchun — Eng pastda */}
+      {opp.contactInfo && opp.contactInfo.trim() && (
+        <section className="tma-glass-card rounded-[24px] p-4 sm:p-5 space-y-2.5">
+          <h2 className="font-sans text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center space-x-1.5">
+            <Phone className="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>Bog&apos;lanish uchun</span>
           </h2>
-          <span className="tma-neu-chip px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-[#1D4ED8]">
-            {comments.length} ta
-          </span>
-        </div>
+          <SmartContactChips contactInfo={opp.contactInfo} />
+        </section>
+      )}
 
-        <form onSubmit={handleCommentSubmit} className="space-y-2.5">
-          {commentError && (
-            <div className="p-2.5 bg-red-50/90 border border-red-200 rounded-xl text-[11px] text-red-700 flex items-center space-x-1.5">
-              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 text-red-500" />
-              <span>{commentError}</span>
-            </div>
-          )}
-
-          <div className="flex items-end gap-2">
-            <textarea
-              rows={2}
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder="Tanlov haqida savolingiz yoki izohingizni yozing..."
-              className="tma-neu-input flex-1 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none resize-none"
-            />
-            <button
-              type="submit"
-              disabled={commentSubmitting}
-              aria-label="Izoh yuborish"
-              className="tma-royal-btn h-11 px-4 rounded-2xl text-xs font-extrabold inline-flex items-center justify-center space-x-1.5 flex-shrink-0 disabled:opacity-50"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{commentSubmitting ? "..." : "Yuborish"}</span>
-            </button>
-          </div>
-        </form>
-
-        {comments.length === 0 ? (
-          <p className="text-xs text-slate-400 text-center py-2">
-            Hozircha izohlar yo&apos;q. Birinchi bo&apos;lib savol yoki fikr qoldiring.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {comments.map((c) => (
-              <div
-                key={c.id}
-                className="tma-neu-chip rounded-2xl p-3 flex items-start space-x-3"
-              >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white flex items-center justify-center text-xs font-black overflow-hidden flex-shrink-0">
-                  {c.authorAvatar ? (
-                    <img
-                      src={c.authorAvatar}
-                      alt={c.authorName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    c.authorName.charAt(0).toUpperCase()
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-slate-900 truncate">
-                      {c.authorName}
-                    </span>
-                    <span className="text-[10px] font-semibold text-slate-400 flex-shrink-0">
-                      {formatDateDDMMYYYY(c.createdAt)}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
-                    {c.content}
+      {/* Google Form-style Structured Questionnaire Panel */}
+      {applyOpen && (
+        <div className="fixed inset-0 z-[60] bg-slate-950/55 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-tma-backdrop">
+          <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-[#eef3fb] rounded-t-[32px] sm:rounded-[32px] p-4 sm:p-5 space-y-3.5 shadow-2xl border border-white/80 animate-tma-fade-up">
+            {/* Google Form Top Accent Header Card */}
+            <div className="tma-glass-card rounded-[24px] overflow-hidden">
+              <div className="h-2.5 w-full bg-gradient-to-r from-[#2563EB] via-[#3B82F6] to-[#1D4ED8]" />
+              <div className="p-5 flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1D4ED8] text-[10px] font-extrabold uppercase tracking-wider border border-blue-100">
+                    Ishtirok so&apos;rovnomasi
+                  </span>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+                    {opp.title}
+                  </h3>
+                  <p className="text-[11px] font-semibold text-red-500">
+                    * Majburiy savollar
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setApplyOpen(false)}
+                  aria-label="Yopish"
+                  className="tma-neu-chip w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 flex-shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Apply Modal */}
-      {applyOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="tma-glass-card w-full max-w-md rounded-[28px] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-blue-100/80 pb-3">
-              <h3 className="text-base font-black text-slate-900">
-                Tanlovga ariza topshirish
-              </h3>
-              <button
-                type="button"
-                onClick={() => setApplyOpen(false)}
-                aria-label="Yopish"
-                className="tma-neu-chip w-8 h-8 rounded-xl flex items-center justify-center text-slate-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
 
             {applyError && (
-              <div className="p-3 bg-red-50/90 border border-red-200 rounded-2xl text-xs text-red-700 flex items-center space-x-2">
+              <div className="p-3.5 bg-red-50/95 border border-red-200 rounded-2xl text-xs text-red-700 font-semibold flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
                 <span>{applyError}</span>
               </div>
             )}
 
-            <form onSubmit={handleApplySubmit} className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Motivatsion xat * (kamida 20 ta belgi)
+            <form onSubmit={handleApplySubmit} className="space-y-3.5">
+              {/* Savol 1: Ishtirok shakli */}
+              <div className="tma-glass-card rounded-[22px] p-4 sm:p-5 space-y-3">
+                <label className="block text-xs sm:text-sm font-extrabold text-slate-900">
+                  1. Ishtirok etish shaklingizni tanlang <span className="text-red-500">*</span>
                 </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(["Yakka tartibda", "Jamoaviy"] as const).map((option) => {
+                    const checked = participationChoice === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setParticipationChoice(option)}
+                        className={`p-3 rounded-2xl text-xs font-extrabold flex items-center space-x-2 transition-all text-left ${
+                          checked
+                            ? "tma-royal-btn"
+                            : "tma-neu-chip text-slate-700"
+                        }`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                            checked ? "border-white" : "border-slate-400"
+                          }`}
+                        >
+                          {checked && <span className="w-2 h-2 rounded-full bg-white" />}
+                        </span>
+                        <span>{option}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {participationChoice === "Jamoaviy" && (
+                  <input
+                    type="text"
+                    value={teamName}
+                    onChange={(e) => setTeamName(e.target.value)}
+                    placeholder="Jamoangiz nomi (masalan: Quantum Data Guild)"
+                    className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  />
+                )}
+              </div>
+
+              {/* Savol 2: Loyiha / Tadqiqot mavzusi */}
+              <div className="tma-glass-card rounded-[22px] p-4 sm:p-5 space-y-2.5">
+                <label className="block text-xs sm:text-sm font-extrabold text-slate-900">
+                  2. Loyiha, g&apos;oya yoki tadqiqot mavzusi <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={projectTopic}
+                  onChange={(e) => setProjectTopic(e.target.value)}
+                  placeholder="Qisqa javobingizni yozing..."
+                  className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+              </div>
+
+              {/* Savol 3: Motivatsion javob */}
+              <div className="tma-glass-card rounded-[22px] p-4 sm:p-5 space-y-2.5">
+                <label className="block text-xs sm:text-sm font-extrabold text-slate-900">
+                  3. Nega aynan siz g&apos;olib bo&apos;lishingiz kerak?{" "}
+                  <span className="text-red-500">*</span>
+                </label>
+                <p className="text-[11px] text-slate-500">
+                  Maqsadingiz, yutuqlaringiz va kutilayotgan natija haqida kamida 20 ta belgi yozing.
+                </p>
                 <textarea
                   rows={4}
                   required
                   value={coverLetter}
                   onChange={(e) => setCoverLetter(e.target.value)}
-                  placeholder="Nima uchun ushbu tanlovda qatnashmoqchisiz va loyihalaringiz haqida..."
-                  className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none resize-none"
+                  placeholder="Batafsil javobingiz..."
+                  className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none resize-none"
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Portfolio havolasi (ixtiyoriy)
+              {/* Savol 4: Portfolio / Hujjat havolasi */}
+              <div className="tma-glass-card rounded-[22px] p-4 sm:p-5 space-y-2.5">
+                <label className="block text-xs sm:text-sm font-extrabold text-slate-900">
+                  4. Portfolio, GitHub yoki taqdimot havolasi (ixtiyoriy)
                 </label>
                 <input
                   type="url"
                   value={portfolioUrl}
                   onChange={(e) => setPortfolioUrl(e.target.value)}
                   placeholder="https://github.com/... yoki Google Drive linki"
-                  className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  className="tma-neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="tma-royal-btn w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold disabled:opacity-50"
-              >
-                {submitting ? "Yuborilmoqda..." : "Arizani yuborish"}
-              </button>
+              {/* Savol 5: Rozilik */}
+              <label className="tma-glass-card rounded-[22px] p-4 flex items-start space-x-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreedTerms}
+                  onChange={(e) => setAgreedTerms(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded accent-[#2563EB] flex-shrink-0"
+                />
+                <span className="text-xs font-semibold text-slate-700 leading-relaxed">
+                  Kiritilgan barcha ma&apos;lumotlar to&apos;g&apos;riligini tasdiqlayman va tanlov nizomi shartlariga roziman.{" "}
+                  <span className="text-red-500">*</span>
+                </span>
+              </label>
+
+              {/* Form Footer Actions */}
+              <div className="flex items-center justify-between gap-3 pt-1 pb-2">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="tma-royal-btn flex-1 py-3.5 px-5 rounded-2xl text-sm font-extrabold inline-flex items-center justify-center space-x-2 disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>{submitting ? "Yuborilmoqda..." : "Topshirish"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetForm}
+                  className="tma-neu-chip px-4 py-3.5 rounded-2xl text-xs font-extrabold text-slate-600 hover:text-red-600"
+                >
+                  Tozalash
+                </button>
+              </div>
             </form>
           </div>
         </div>
