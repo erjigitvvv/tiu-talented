@@ -306,9 +306,12 @@ export default function TmaRewardsClient({
             <Award className="w-4 h-4 text-[#2563EB]" />
             <span>Darajalar va Unvonlar</span>
           </h2>
-          <span className="text-[11px] font-extrabold text-[#1D4ED8]">
-            {summary.tier.name}
-          </span>
+          <Link
+            href="/tma/ranks"
+            className="text-[11px] font-extrabold text-[#1D4ED8] hover:underline"
+          >
+            Batafsil →
+          </Link>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
@@ -323,9 +326,10 @@ export default function TmaRewardsClient({
               : `${tierItem.minPoints}+ ball`;
 
             return (
-              <div
+              <Link
                 key={tierItem.key}
-                className={`rounded-2xl p-2.5 border transition-all flex items-center gap-2.5 ${
+                href="/tma/ranks"
+                className={`rounded-2xl p-2.5 border transition-all flex items-center gap-2.5 active:scale-[0.98] ${
                   isCurrent
                     ? "bg-blue-50/90 border-[#2563EB] ring-1 ring-[#2563EB]/30"
                     : isUnlocked
@@ -358,7 +362,7 @@ export default function TmaRewardsClient({
                     </span>
                   )}
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

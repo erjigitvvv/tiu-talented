@@ -44,11 +44,60 @@ async function startPolling() {
   // Remove any old webhook so getUpdates polling works cleanly
   await tgCall("deleteWebhook", { drop_pending_updates: false });
 
+  // Register official bot branding (name, short bio, welcome description, commands)
+  const nameRes = await tgCall("setMyName", { name: "TIU Talents" });
+  const shortUzRes = await tgCall("setMyShortDescription", {
+    short_description:
+      "Tashkent International University iqtidorli talabalar portali — reyting, jamoalar, TIU-Coin va rasmiy merch.",
+  });
+  await tgCall("setMyShortDescription", {
+    language_code: "ru",
+    short_description:
+      "Портал одарённых студентов TIU — рейтинг, команды, TIU-Coin и официальный мерч университета.",
+  });
+  const descUzRes = await tgCall("setMyDescription", {
+    description: [
+      "🎓 TIU Talents — Toshkent Xalqaro Universitetining rasmiy iqtidorli talabalar platformasi.",
+      "",
+      "Nimalar qila olasiz:",
+      "• Shaxsiy portfel va universitet reytingini kuzatish",
+      "• Yutuqlarni tasdiqlatib ball va TIU-Coin yig'ish",
+      "• TIU Starter → Active → Expert → Elite unvonlariga ko'tarilish",
+      "• Loyiha jamoalari, grant va tanlovlarga qo'shilish",
+      "• TIU-Perks do'konida rasmiy TIU merch va imtiyozlarga almashtirish",
+      "",
+      "Boshlash uchun «Start» tugmasini bosing 👇",
+    ].join("\n"),
+  });
+  await tgCall("setMyDescription", {
+    language_code: "ru",
+    description: [
+      "🎓 TIU Talents — официальная платформа одарённых студентов Tashkent International University.",
+      "",
+      "Возможности платформы:",
+      "• Личное портфолио и рейтинг студентов университета",
+      "• Подтверждение достижений, начисление баллов и TIU-Coin",
+      "• Цифровые звания: TIU Starter → Active → Expert → Elite",
+      "• Вступление в команды, гранты и конкурсы",
+      "• Обмен TIU-Coin на официальный мерч и привилегии TIU-Perks",
+      "",
+      "Нажмите «Start», чтобы начать 👇",
+    ].join("\n"),
+  });
+  console.log(
+    "Bot qadoqlash yangilandi | name:",
+    nameRes?.ok,
+    "| shortBio:",
+    shortUzRes?.ok,
+    "| desc:",
+    descUzRes?.ok
+  );
+
   // Register /start and /help commands in Telegram bot menu
   await tgCall("setMyCommands", {
     commands: [
-      { command: "start", description: "Botni boshlash va til tanlash" },
-      { command: "help", description: "Xabar yoki shikoyat yuborish" },
+      { command: "start", description: "Platformani boshlash va til tanlash" },
+      { command: "help", description: "Savol, taklif yoki murojaat yuborish" },
     ],
   });
 

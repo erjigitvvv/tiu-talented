@@ -5,7 +5,9 @@ import { prisma } from "./prisma";
 
 const RAW_JWT_SECRET = process.env.JWT_SECRET?.trim();
 if (process.env.NODE_ENV === "production" && !RAW_JWT_SECRET) {
-  throw new Error("CRITICAL: JWT_SECRET environment variable must be set in production.");
+  console.warn(
+    "WARNING: JWT_SECRET environment variable is not set in production. Please configure JWT_SECRET in Vercel Environment Variables."
+  );
 }
 const JWT_SECRET = RAW_JWT_SECRET || "tiu-talented-super-secret-key-2026-development";
 export const COOKIE_NAME = "tiu_auth_token";

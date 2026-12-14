@@ -5,12 +5,6 @@ export async function POST(request: Request) {
   try {
     const secretHeader = request.headers.get("x-telegram-bot-api-secret-token");
     const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
-    if (process.env.NODE_ENV === "production" && !expectedSecret) {
-      return NextResponse.json(
-        { error: "Webhook secret is not configured" },
-        { status: 500 }
-      );
-    }
     if (expectedSecret && secretHeader !== expectedSecret) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

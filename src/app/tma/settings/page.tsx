@@ -1902,6 +1902,30 @@ export default function TmaSettingsPage() {
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
             </Link>
+
+            <Link
+              href="/tma/ranks"
+              className="tma-neu-chip flex items-center justify-between p-3.5 rounded-2xl"
+            >
+              <div className="flex items-center space-x-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 border border-amber-200">
+                  <Award className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-extrabold text-slate-800 truncate">
+                    {lang === "ru"
+                      ? "Цифровые звания и уровни"
+                      : "Raqamli unvonlar va darajalar"}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {lang === "ru"
+                      ? "Условия, суть и привилегии всех званий"
+                      : "Barcha unvonlar mohiyati, shartlari va imtiyozlari"}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+            </Link>
           </>
         ) : (
           <Link

@@ -319,7 +319,13 @@ export default function TmaStudentProfileClient({
               <h1 className="font-sans text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                 {student.fullName}
               </h1>
-              <InlineTierMedallion tier={studentGamification.tier} size={27} />
+              <Link
+                href="/tma/ranks"
+                title={`${studentGamification.tier.name} — Unvonlar haqida batafsil`}
+                className="inline-flex items-center"
+              >
+                <InlineTierMedallion tier={studentGamification.tier} size={27} />
+              </Link>
               <span className="tma-chip-dark px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold">
                 {student.groupName}
               </span>

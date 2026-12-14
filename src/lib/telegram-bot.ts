@@ -72,44 +72,72 @@ function formatGreetingTarget(user?: TgUser): string {
   return [user.first_name, user.last_name].filter(Boolean).join(" ") || "talaba";
 }
 
-function buildPlatformIntro(lang: "uz" | "ru"): {
+function getBaseAppUrl(): string | null {
+  const mini = getMiniAppUrl();
+  if (!mini) return null;
+  return mini.endsWith("/tma") ? mini.slice(0, -4) : mini;
+}
+
+function buildPlatformIntro(
+  lang: "uz" | "ru",
+  user?: TgUser
+): {
   text: string;
   reply_markup: Record<string, unknown>;
 } {
   const miniAppUrl = getMiniAppUrl();
+  const baseUrl = getBaseAppUrl();
+  const greetingName =
+    user?.first_name?.trim() ||
+    (user?.username ? `@${user.username}` : lang === "ru" ? "студент" : "talaba");
 
   const text =
     lang === "ru"
       ? [
-          "🎓 <b>Платформа одарённых студентов Tashkent International University (TIU Talents)</b>",
+          `👋 Здравствуйте, <b>${greetingName}</b>!`,
+          "🎓 <b>Добро пожаловать в TIU Talents — Tashkent International University</b>",
           "",
           "Здесь вы можете:",
-          "• Создать личный профиль и следить за своим рейтингом",
-          "• Загружать сертификаты, дипломы и научные достижения",
-          "• Вступать в команды для хакатонов и научных проектов",
-          "• Подавать заявки на гранты, стипендии и конкурсы",
+          "• Вести портфолио и открывать 3D-звания (<b>Starter → Elite</b>)",
+          "• Подтверждать достижения и зарабатывать <b>TIU-Coin</b>",
+          "• Вступать в проектные команды, гранты и конкурсы",
+          "• Обменивать TIU-Coin на официальный мерч в <b>TIU-Perks</b>",
           "",
-          "📩 Если у вас есть вопрос, предложение или жалоба — отправьте команду /help.",
+          "👇 Выберите раздел ниже, чтобы открыть платформу:",
         ].join("\n")
       : [
-          "🎓 <b>Tashkent International University iqtidorli talabalar platformasi (TIU Talents)</b>",
+          `👋 Xush kelibsiz, <b>${greetingName}</b>!`,
+          "🎓 <b>TIU Talents — Toshkent Xalqaro Universiteti iqtidorli talabalar platformasi</b>",
           "",
           "Platforma imkoniyatlari:",
-          "• Shaxsiy talaba profili va universitet reytingini kuzatish",
-          "• Sertifikat, diplom va ilmiy yutuqlarni yuklab ball to'plash",
-          "• Hakaton va ilmiy loyiha jamoalariga qo'shilish",
-          "• Grant, stipendiya va ko'rik-tanlovlarga ariza topshirish",
+          "• Shaxsiy portfel va 3D raqamli unvonlar (<b>Starter → Elite</b>)",
+          "• Yutuqlarni tasdiqlatib ball va <b>TIU-Coin</b> yig'ish",
+          "• Loyiha jamoalari, grant va tanlovlarga qo'shilish",
+          "• <b>TIU-Perks</b> do'konida rasmiy TIU merchlarga almashtirish",
           "",
-          "📩 Savol, taklif yoki shikoyatingiz bo'lsa — /help buyrug'ini yuboring.",
+          "👇 Boshlash uchun quyidagi tugmalardan birini bosing:",
         ].join("\n");
 
   const inlineKeyboard: Array<Array<Record<string, unknown>>> = [];
 
-  if (miniAppUrl) {
+  if (miniAppUrl && baseUrl) {
     inlineKeyboard.push([
       {
-        text: lang === "ru" ? "🚀 Открыть Mini-App" : "🚀 Mini-Appni ochish",
+        text:
+          lang === "ru"
+            ? "🚀 Открыть TIU Talents Mini-App"
+            : "🚀 TIU Talents Mini-Appni ochish",
         web_app: { url: miniAppUrl },
+      },
+    ]);
+    inlineKeyboard.push([
+      {
+        text: lang === "ru" ? "🛍 Магазин TIU-Perks" : "🛍 TIU-Perks Do'koni",
+        web_app: { url: `${baseUrl}/tma/rewards` },
+      },
+      {
+        text: lang === "ru" ? "🏅 Звания" : "🏅 Unvonlar",
+        web_app: { url: `${baseUrl}/tma/ranks` },
       },
     ]);
   } else {
@@ -123,17 +151,11 @@ function buildPlatformIntro(lang: "uz" | "ru"): {
 
   inlineKeyboard.push([
     {
-      text:
-        lang === "ru"
-          ? "📩 Сообщение / Жалоба (/help)"
-          : "📩 Xabar yoki shikoyat (/help)",
+      text: lang === "ru" ? "📩 Помощь (/help)" : "📩 Murojaat (/help)",
       callback_data: "help:start",
     },
-  ]);
-
-  inlineKeyboard.push([
     {
-      text: lang === "ru" ? "🌐 Сменить язык" : "🌐 Tilni o'zgartirish",
+      text: lang === "ru" ? "🌐 Язык" : "🌐 Til",
       callback_data: "lang:menu",
     },
   ]);
@@ -146,26 +168,38 @@ function buildPlatformIntro(lang: "uz" | "ru"): {
 
 async function sendLanguagePrompt(chatId: number, user?: TgUser) {
   const target = formatGreetingTarget(user);
+  const miniAppUrl = getMiniAppUrl();
   const text = [
+    `🎓 <b>TIU Talents — Tashkent International University</b>`,
+    "",
     `Assalomu alaykum, <b>${target}</b>! 👋`,
     `Здравствуйте, <b>${target}</b>! 👋`,
     "",
-    "🇺🇿 Davom etish uchun tilni tanlang:",
-    "🇷🇺 Выберите язык для продолжения:",
+    "🇺🇿 Davom etish uchun tilni tanlang yoki Mini-Appni oching:",
+    "🇷🇺 Выберите язык для продолжения или откройте Mini-App:",
   ].join("\n");
+
+  const inline_keyboard: Array<Array<Record<string, unknown>>> = [
+    [
+      { text: "🇺🇿 O'zbekcha", callback_data: "lang:uz" },
+      { text: "🇷🇺 Русский", callback_data: "lang:ru" },
+    ],
+  ];
+
+  if (miniAppUrl) {
+    inline_keyboard.push([
+      {
+        text: "🚀 TIU Talents Mini-App",
+        web_app: { url: miniAppUrl },
+      },
+    ]);
+  }
 
   await callTelegramApi("sendMessage", {
     chat_id: chatId,
     text,
     parse_mode: "HTML",
-    reply_markup: {
-      inline_keyboard: [
-        [
-          { text: "🇺🇿 O'zbekcha", callback_data: "lang:uz" },
-          { text: "🇷🇺 Русский", callback_data: "lang:ru" },
-        ],
-      ],
-    },
+    reply_markup: { inline_keyboard },
   });
 }
 
@@ -223,7 +257,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
         },
       });
 
-      const intro = buildPlatformIntro(lang);
+      const intro = buildPlatformIntro(lang, from);
       await callTelegramApi("sendMessage", {
         chat_id: chatId,
         text: intro.text,

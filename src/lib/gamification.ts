@@ -1,44 +1,100 @@
 export interface GamificationTier {
   key: "STARTER" | "ACTIVE" | "EXPERT" | "ELITE";
   name: string;
+  subtitle: string;
   minPoints: number;
   nextMinPoints: number | null;
   badgeClass: string;
   imageUrl: string;
+  essence: string;
+  conditions: string[];
+  perks: string[];
 }
 
 export const GAMIFICATION_TIERS: GamificationTier[] = [
   {
     key: "STARTER",
     name: "TIU Starter",
+    subtitle: "Boshlang'ich bosqich",
     minPoints: 0,
     nextMinPoints: 151,
     badgeClass: "bg-slate-100 text-slate-700 border border-slate-200",
     imageUrl: "/images/tiers/tier-starter.jpg?v=2",
+    essence:
+      "TIU-Talented platformasiga ilk qadamini qo'ygan har bir talabaga beriladigan boshlang'ich rasmiy maqom. Profilni to'ldirib, jamoa va tanlovlarga qo'shilish uchun asosiy start nuqtasi.",
+    conditions: [
+      "Hero-Study (@tiumail.uz) pochtasi orqali ro'yxatdan o'tish",
+      "0 dan 150 ballgacha bo'lgan bosqich",
+      "Profil ma'lumotlari va qiziqishlarni kiritish (Quick-Win bonuslari)",
+    ],
+    perks: [
+      "Kumush 3D TIU Starter unvon medalioni",
+      "Quick-Win vazifalari orqali +120 TIU-Coin boshlang'ich bonus",
+      "Barcha jamoa va tanlovlarga ariza topshirish imkoniyati",
+    ],
   },
   {
     key: "ACTIVE",
     name: "TIU Active",
+    subtitle: "Faol talaba darajasi",
     minPoints: 151,
     nextMinPoints: 401,
     badgeClass: "bg-blue-50 text-[#1D4ED8] border border-blue-200",
     imageUrl: "/images/tiers/tier-active.jpg?v=2",
+    essence:
+      "Universitet hayoti, loyiha jamoalari va tanlovlarda faol qatnashib, ilk tasdiqlangan natijalarini ko'rsatgan tashabbuskor talabalar unvoni.",
+    conditions: [
+      "Kamida 151 ta tasdiqlangan ball to'plash (151 – 400 ball)",
+      "Bo'lim tomonidan tasdiqlangan yutuqlar yoki faol tanlov ishtiroki",
+      "Jamoaviy loyihalarda qatnashish va profilni faol yuritish",
+    ],
+    perks: [
+      "Qirollik ko'k 3D TIU Active unvon medalioni",
+      "TIU-Perks do'konida Kampus va Merch sovrinlariga tezkor kirish",
+      "Iqtidorlilar katalogida yuqori reyting ko'rinishi",
+    ],
   },
   {
     key: "EXPERT",
     name: "TIU Expert",
+    subtitle: "Yetakchi iqtidor va innovator",
     minPoints: 401,
     nextMinPoints: 901,
     badgeClass: "bg-indigo-50 text-indigo-700 border border-indigo-200",
     imageUrl: "/images/tiers/tier-expert.jpg?v=2",
+    essence:
+      "O'z yo'nalishida kuchli bilim, bir nechta tasdiqlangan yutuqlar va real loyihalar yaratgan yetakchi talabalar hamda jamoa sardorlarining nufuzli unvoni.",
+    conditions: [
+      "Kamida 401 ta tasdiqlangan ball to'plash (401 – 900 ball)",
+      "Respublika/xalqaro tanlovlar, ilmiy maqolalar yoki startap loyihalar",
+      "Barqaror yuqori GPA va jamoaviy natijalar",
+    ],
+    perks: [
+      "Indigo-binafsha 3D TIU Expert unvon medalioni",
+      "Coworking / Innovatsion lab xonalarini band qilishda ustuvorlik",
+      "Jamoa sardori va mentor sifatida alohida e'tirof",
+    ],
   },
   {
     key: "ELITE",
     name: "TIU Elite",
+    subtitle: "Oliy universitet elitasi",
     minPoints: 901,
     nextMinPoints: null,
     badgeClass: "bg-amber-50 text-amber-800 border border-amber-300",
     imageUrl: "/images/tiers/tier-elite.jpg?v=2",
+    essence:
+      "Toshkent Xalqaro Universitetining eng kuchli, namunali va yuqori natijali top iqtidorli talabalariga beriladigan oliy unvon.",
+    conditions: [
+      "901 va undan yuqori tasdiqlangan umumiy ball to'plash",
+      "Ko'plab tasdiqlangan yutuqlar, g'olibliklar va faol jamoa yetakchiligi",
+      "Universitet nufuzini oshiruvchi real loyiha va tashabbuslar",
+    ],
+    perks: [
+      "Oltin 3D aylanuvchi TIU Elite oliy unvon medalioni",
+      "Rektor Tavsiyanoma Xati va Fast-Track Amaliyot yo'llanmasi ustuvorligi",
+      "TIU Top Iqtidorlari vitrinasida eng yuqori maqom",
+    ],
   },
 ];
 
@@ -112,9 +168,9 @@ export const TIU_PERKS_CATALOG: TiuPerkItem[] = [
     title: "TIU Rasmiy Termos",
     category: "MERCH",
     description:
-      "Issiq va sovuqni 12 soat saqlaydigan mat ko'k zanglamaydigan TIU Talented termosi.",
+      "Issiq va sovuqni 12 soat saqlaydigan mat ko'k zanglamaydigan Tashkent International University rasmiy termosi.",
     costCoins: 220,
-    imageUrl: "/images/merch/tiu-thermos.jpg",
+    imageUrl: "/images/merch/tiu-thermos.jpg?v=2",
     pickupInfo: "TIU Bosh bino, 3-qavat, 305-xona",
   },
   {
@@ -122,9 +178,9 @@ export const TIU_PERKS_CATALOG: TiuPerkItem[] = [
     title: "TIU Rasmiy Bloknot",
     category: "MERCH",
     description:
-      "Qattiq muqovali TIU Talented bloknoti va brendli ruchka to'plami.",
+      "Qattiq muqovali Tashkent International University rasmiy bloknoti va brendli ruchka to'plami.",
     costCoins: 150,
-    imageUrl: "/images/merch/tiu-notebook.jpg",
+    imageUrl: "/images/merch/tiu-notebook.jpg?v=2",
     pickupInfo: "TIU Bosh bino, 3-qavat, 305-xona",
   },
   {
