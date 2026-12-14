@@ -27,16 +27,51 @@ export interface TelegramUpdate {
   callback_query?: TgCallbackQuery;
 }
 
-function getBotToken(): string | null {
+export function getBotToken(): string | null {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   return token || null;
 }
 
-function getMiniAppUrl(): string | null {
-  const raw =
+export function escapeTelegramHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Resolves the public HTTPS Mini App URL (/tma).
+ * On Vercel, automatically ignores stale local or expired trycloudflare.com URLs.
+ */
+export function getPublicMiniAppUrl(): string | null {
+  const rawEnv =
     process.env.MINI_APP_URL?.trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     "";
+  const isVercel = Boolean(
+    process.env.VERCEL ||
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+      process.env.VERCEL_URL
+  );
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+    process.env.VERCEL_URL?.trim() ||
+    "";
+
+  let raw = rawEnv;
+  if (
+    isVercel &&
+    (!raw ||
+      raw.includes("trycloudflare.com") ||
+      raw.includes("localhost") ||
+      raw.includes("127.0.0.1"))
+  ) {
+    raw = vercelHost
+      ? `https://${vercelHost.replace(/^https?:\/\//, "")}`
+      : "https://tiu-talented.vercel.app";
+  }
+
   if (!raw || !raw.startsWith("https://")) {
     return null;
   }
@@ -44,9 +79,15 @@ function getMiniAppUrl(): string | null {
   return clean.endsWith("/tma") ? clean : `${clean}/tma`;
 }
 
-async function callTelegramApi(
+function getBaseAppUrl(): string | null {
+  const mini = getPublicMiniAppUrl();
+  if (!mini) return null;
+  return mini.endsWith("/tma") ? mini.slice(0, -4) : mini;
+}
+
+export async function callTelegramApi(
   method: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown> = {}
 ) {
   const token = getBotToken();
   if (!token) {
@@ -62,20 +103,34 @@ async function callTelegramApi(
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data?.ok === false) {
     console.error(`Telegram API ${method} error:`, data);
+    // Fallback without HTML parse_mode if entities fail
+    if (
+      method === "sendMessage" &&
+      payload.parse_mode &&
+      typeof data?.description === "string" &&
+      data.description.toLowerCase().includes("parse")
+    ) {
+      const plainPayload = { ...payload };
+      delete plainPayload.parse_mode;
+      const retryRes = await fetch(
+        `https://api.telegram.org/bot${token}/${method}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(plainPayload),
+        }
+      );
+      return retryRes.json().catch(() => ({}));
+    }
   }
   return data;
 }
 
 function formatGreetingTarget(user?: TgUser): string {
   if (!user) return "foydalanuvchi";
-  if (user.username) return `@${user.username}`;
-  return [user.first_name, user.last_name].filter(Boolean).join(" ") || "talaba";
-}
-
-function getBaseAppUrl(): string | null {
-  const mini = getMiniAppUrl();
-  if (!mini) return null;
-  return mini.endsWith("/tma") ? mini.slice(0, -4) : mini;
+  if (user.username) return `@${escapeTelegramHtml(user.username)}`;
+  const rawName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+  return rawName ? escapeTelegramHtml(rawName) : "talaba";
 }
 
 function buildPlatformIntro(
@@ -85,11 +140,16 @@ function buildPlatformIntro(
   text: string;
   reply_markup: Record<string, unknown>;
 } {
-  const miniAppUrl = getMiniAppUrl();
+  const miniAppUrl = getPublicMiniAppUrl();
   const baseUrl = getBaseAppUrl();
-  const greetingName =
-    user?.first_name?.trim() ||
-    (user?.username ? `@${user.username}` : lang === "ru" ? "студент" : "talaba");
+  const rawName = user?.first_name?.trim();
+  const greetingName = rawName
+    ? escapeTelegramHtml(rawName)
+    : user?.username
+    ? `@${escapeTelegramHtml(user.username)}`
+    : lang === "ru"
+    ? "студент"
+    : "talaba";
 
   const text =
     lang === "ru"
@@ -132,6 +192,16 @@ function buildPlatformIntro(
     ]);
     inlineKeyboard.push([
       {
+        text: lang === "ru" ? "👥 Команды" : "👥 Jamoalar",
+        web_app: { url: `${baseUrl}/tma/teams` },
+      },
+      {
+        text: lang === "ru" ? "🏆 Таланты" : "🏆 Iqtidorlilar",
+        web_app: { url: `${baseUrl}/tma/talents` },
+      },
+    ]);
+    inlineKeyboard.push([
+      {
         text: lang === "ru" ? "🛍 Магазин TIU-Perks" : "🛍 TIU-Perks Do'koni",
         web_app: { url: `${baseUrl}/tma/rewards` },
       },
@@ -168,9 +238,9 @@ function buildPlatformIntro(
 
 async function sendLanguagePrompt(chatId: number, user?: TgUser) {
   const target = formatGreetingTarget(user);
-  const miniAppUrl = getMiniAppUrl();
+  const miniAppUrl = getPublicMiniAppUrl();
   const text = [
-    `🎓 <b>TIU Talents — Tashkent International University</b>`,
+    "🎓 <b>TIU Talents — Tashkent International University</b>",
     "",
     `Assalomu alaykum, <b>${target}</b>! 👋`,
     `Здравствуйте, <b>${target}</b>! 👋`,
@@ -208,11 +278,15 @@ async function promptHelpMessage(
   telegramId: string,
   lang: "uz" | "ru"
 ) {
-  await prisma.telegramBotSession.upsert({
-    where: { telegramId },
-    create: { telegramId, language: lang, state: "AWAITING_HELP" },
-    update: { state: "AWAITING_HELP" },
-  });
+  try {
+    await prisma.telegramBotSession.upsert({
+      where: { telegramId },
+      create: { telegramId, language: lang, state: "AWAITING_HELP" },
+      update: { state: "AWAITING_HELP" },
+    });
+  } catch (err) {
+    console.error("promptHelpMessage DB error:", err);
+  }
 
   const text =
     lang === "ru"
@@ -236,26 +310,30 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
 
     await callTelegramApi("answerCallbackQuery", {
       callback_query_id: cq.id,
-    });
+    }).catch(() => {});
 
     if (data === "lang:uz" || data === "lang:ru") {
       const lang: "uz" | "ru" = data === "lang:ru" ? "ru" : "uz";
-      await prisma.telegramBotSession.upsert({
-        where: { telegramId },
-        create: {
-          telegramId,
-          username: from.username || null,
-          firstName: from.first_name || null,
-          language: lang,
-          state: "IDLE",
-        },
-        update: {
-          username: from.username || null,
-          firstName: from.first_name || null,
-          language: lang,
-          state: "IDLE",
-        },
-      });
+      try {
+        await prisma.telegramBotSession.upsert({
+          where: { telegramId },
+          create: {
+            telegramId,
+            username: from.username || null,
+            firstName: from.first_name || null,
+            language: lang,
+            state: "IDLE",
+          },
+          update: {
+            username: from.username || null,
+            firstName: from.first_name || null,
+            language: lang,
+            state: "IDLE",
+          },
+        });
+      } catch (err) {
+        console.error("lang upsert DB error:", err);
+      }
 
       const intro = buildPlatformIntro(lang, from);
       await callTelegramApi("sendMessage", {
@@ -273,25 +351,35 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
     }
 
     if (data === "help:start") {
-      const session = await prisma.telegramBotSession.findUnique({
-        where: { telegramId },
-      });
-      const lang: "uz" | "ru" = session?.language === "ru" ? "ru" : "uz";
+      let lang: "uz" | "ru" = "uz";
+      try {
+        const session = await prisma.telegramBotSession.findUnique({
+          where: { telegramId },
+        });
+        lang = session?.language === "ru" ? "ru" : "uz";
+      } catch {
+        lang = "uz";
+      }
       await promptHelpMessage(chatId, telegramId, lang);
       return;
     }
 
     if (data === "miniapp:info") {
-      const session = await prisma.telegramBotSession.findUnique({
-        where: { telegramId },
-      });
-      const lang: "uz" | "ru" = session?.language === "ru" ? "ru" : "uz";
+      let lang: "uz" | "ru" = "uz";
+      try {
+        const session = await prisma.telegramBotSession.findUnique({
+          where: { telegramId },
+        });
+        lang = session?.language === "ru" ? "ru" : "uz";
+      } catch {
+        lang = "uz";
+      }
       await callTelegramApi("sendMessage", {
         chat_id: chatId,
         text:
           lang === "ru"
-            ? "ℹ️ Для открытия Mini-App внутри Telegram укажите HTTPS-домен в переменной MINI_APP_URL (.env.local) и перезапустите сервер."
-            : "ℹ️ Mini-Appni Telegram ichida ochish uchun .env.local faylida MINI_APP_URL=https://... manzilini kiriting.",
+            ? "ℹ️ Для открытия Mini-App внутри Telegram укажите HTTPS-домен в переменной MINI_APP_URL."
+            : "ℹ️ Mini-Appni Telegram ichida ochish uchun MINI_APP_URL=https://... manzilini kiriting.",
       });
       return;
     }
@@ -299,7 +387,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
     return;
   }
 
-  // 2. Message handling (/start, /help, /cancel, or support complaint text)
+  // 2. Message handling (/start, /menu, /help, /cancel, or support complaint text)
   const msg = update.message;
   if (!msg || !msg.from) return;
 
@@ -308,29 +396,52 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
   const telegramId = String(from.id);
   const text = (msg.text || "").trim();
 
-  const session = await prisma.telegramBotSession.upsert({
-    where: { telegramId },
-    create: {
-      telegramId,
-      username: from.username || null,
-      firstName: from.first_name || null,
-      language: "uz",
-      state: "IDLE",
-    },
-    update: {
-      username: from.username || null,
-      firstName: from.first_name || null,
-    },
-  });
+  let session: { language: string; state: string } = {
+    language: "uz",
+    state: "IDLE",
+  };
+  try {
+    session = await prisma.telegramBotSession.upsert({
+      where: { telegramId },
+      create: {
+        telegramId,
+        username: from.username || null,
+        firstName: from.first_name || null,
+        language: "uz",
+        state: "IDLE",
+      },
+      update: {
+        username: from.username || null,
+        firstName: from.first_name || null,
+      },
+    });
+  } catch (err) {
+    console.error("session upsert DB error:", err);
+  }
 
   const lang: "uz" | "ru" = session.language === "ru" ? "ru" : "uz";
 
   if (text.startsWith("/start")) {
-    await prisma.telegramBotSession.update({
-      where: { telegramId },
-      data: { state: "IDLE" },
-    });
+    try {
+      await prisma.telegramBotSession.update({
+        where: { telegramId },
+        data: { state: "IDLE" },
+      });
+    } catch {
+      // Ignore if session wasn't persisted
+    }
     await sendLanguagePrompt(chatId, from);
+    return;
+  }
+
+  if (text.startsWith("/menu")) {
+    const intro = buildPlatformIntro(lang, from);
+    await callTelegramApi("sendMessage", {
+      chat_id: chatId,
+      text: intro.text,
+      parse_mode: "HTML",
+      reply_markup: intro.reply_markup,
+    });
     return;
   }
 
@@ -340,10 +451,14 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
   }
 
   if (text.startsWith("/cancel")) {
-    await prisma.telegramBotSession.update({
-      where: { telegramId },
-      data: { state: "IDLE" },
-    });
+    try {
+      await prisma.telegramBotSession.update({
+        where: { telegramId },
+        data: { state: "IDLE" },
+      });
+    } catch {
+      // Ignore
+    }
     await callTelegramApi("sendMessage", {
       chat_id: chatId,
       text:
@@ -361,32 +476,39 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
       from.username ||
       telegramId;
 
-    const ticket = await prisma.supportMessage.create({
-      data: {
-        telegramId,
-        username: from.username || null,
-        fullName,
-        language: lang,
-        message: text,
-        status: "NEW",
-      },
-    });
+    let ticketId = `${Date.now()}`.slice(-8);
+    try {
+      const ticket = await prisma.supportMessage.create({
+        data: {
+          telegramId,
+          username: from.username || null,
+          fullName,
+          language: lang,
+          message: text,
+          status: "NEW",
+        },
+      });
+      ticketId = ticket.id.slice(0, 8);
 
-    await prisma.telegramBotSession.update({
-      where: { telegramId },
-      data: { state: "IDLE" },
-    });
+      await prisma.telegramBotSession.update({
+        where: { telegramId },
+        data: { state: "IDLE" },
+      });
+    } catch (err) {
+      console.error("supportMessage DB error:", err);
+    }
 
-    // Optional forwarding to admin Telegram chat if configured
     const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim();
     if (adminChatId) {
       await callTelegramApi("sendMessage", {
         chat_id: adminChatId,
         text: [
           "📩 <b>Yangi murojaat / shikoyat (/help)</b>",
-          `👤 Foydalanuvchi: ${fullName}${from.username ? ` (@${from.username})` : ""}`,
-          `🆔 ID: <code>${telegramId}</code>`,
-          `📝 Matn:\n${text}`,
+          `👤 Foydalanuvchi: ${escapeTelegramHtml(fullName)}${
+            from.username ? ` (@${escapeTelegramHtml(from.username)})` : ""
+          }`,
+          `🆔 ID: <code>${escapeTelegramHtml(telegramId)}</code>`,
+          `📝 Matn:\n${escapeTelegramHtml(text)}`,
         ].join("\n"),
         parse_mode: "HTML",
       });
@@ -396,14 +518,14 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
       chat_id: chatId,
       text:
         lang === "ru"
-          ? `✅ Ваше обращение принято (№${ticket.id.slice(0, 8)}). Администрация TIU рассмотрит его в ближайшее время.`
-          : `✅ Murojaatingiz qabul qilindi (№${ticket.id.slice(0, 8)}). TIU ma'muriyati tez orada ko'rib chiqadi.`,
+          ? `✅ Ваше обращение принято (№${ticketId}). Администрация TIU рассмотрит его в ближайшее время.`
+          : `✅ Murojaatingiz qabul qilindi (№${ticketId}). TIU ma'muriyati tez orada ko'rib chiqadi.`,
     });
     return;
   }
 
-  // Default fallback: show platform intro & Mini App launcher
-  const intro = buildPlatformIntro(lang);
+  // Default fallback: show personalized platform intro & Mini App launcher
+  const intro = buildPlatformIntro(lang, from);
   await callTelegramApi("sendMessage", {
     chat_id: chatId,
     text: intro.text,

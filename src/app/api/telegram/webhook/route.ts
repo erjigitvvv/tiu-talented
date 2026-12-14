@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
-import { handleTelegramUpdate, TelegramUpdate } from "@/lib/telegram-bot";
+import {
+  callTelegramApi,
+  getBotToken,
+  getPublicMiniAppUrl,
+  handleTelegramUpdate,
+  TelegramUpdate,
+} from "@/lib/telegram-bot";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
@@ -23,8 +31,27 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
+  const token = getBotToken();
+  const miniAppUrl = getPublicMiniAppUrl();
+  let bot: { ok: boolean; username?: string } = { ok: false };
+
+  if (token) {
+    try {
+      const me = await callTelegramApi("getMe");
+      bot = {
+        ok: Boolean(me?.ok),
+        username: me?.result?.username,
+      };
+    } catch {
+      bot = { ok: false };
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     service: "TIU Talents Telegram Bot Webhook",
+    hasBotToken: Boolean(token),
+    bot,
+    miniAppUrl,
   });
 }

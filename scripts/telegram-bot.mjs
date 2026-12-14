@@ -93,10 +93,11 @@ async function startPolling() {
     descUzRes?.ok
   );
 
-  // Register /start and /help commands in Telegram bot menu
+  // Register /start, /menu and /help commands in Telegram bot menu
   await tgCall("setMyCommands", {
     commands: [
       { command: "start", description: "Platformani boshlash va til tanlash" },
+      { command: "menu", description: "Asosiy menyu va Mini-App tugmalari" },
       { command: "help", description: "Savol, taklif yoki murojaat yuborish" },
     ],
   });

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getPublicMiniAppUrl } from "@/lib/telegram-bot";
 
 export type NotificationType =
   | "TEAM_JOIN_REQUEST"
@@ -49,8 +50,8 @@ export async function sendUserPushNotification({
       }),
     ]);
 
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const baseMiniAppUrl = process.env.MINI_APP_URL;
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const baseMiniAppUrl = getPublicMiniAppUrl();
 
     if (botToken && recipient?.telegramId) {
       const targetUrl =
@@ -79,15 +80,19 @@ export async function sendUserPushNotification({
       }
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 4000);
-      fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      })
-        .catch(() => {})
-        .finally(() => clearTimeout(timeout));
+      const timeout = setTimeout(() => controller.abort(), 3500);
+      try {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      } catch {
+        // Ignore transient Telegram API errors
+      } finally {
+        clearTimeout(timeout);
+      }
     }
 
     return notification;
